@@ -1,0 +1,12 @@
+---
+- name: Restart smb
+  ansible.builtin.systemd_service:
+    name: "{{ _sys_samba_smb }}"
+    state: restarted
+  when: not ansible_check_mode or _sys_samba_units.results[0].status.LoadState != 'not-found'
+
+- name: Restart nmb
+  ansible.builtin.systemd_service:
+    name: "{{ _sys_samba_nmb }}"
+    state: restarted
+  when: not ansible_check_mode or _sys_samba_units.results[1].status.LoadState != 'not-found'

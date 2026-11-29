@@ -1,0 +1,50 @@
+---
+# Debian and Ubuntu call the units smbd and nmbd, Arch Linux smb and nmb.
+- name: Choose the names of the units
+  ansible.builtin.set_fact:
+    _sys_samba_smb: "{{ 'smb' if ansible_facts['os_family'] == 'Archlinux' else 'smbd' }}"
+    _sys_samba_nmb: "{{ 'nmb' if ansible_facts['os_family'] == 'Archlinux' else 'nmbd' }}"
+
+- name: Install samba
+  ansible.builtin.package:
+    name: samba
+    state: present
+
+# In check mode the units of a first install are not there yet.
+- name: Read the state of the units
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+  loop:
+    - "{{ _sys_samba_smb }}"
+    - "{{ _sys_samba_nmb }}"
+  register: _sys_samba_units
+
+- name: Create the samba spool directory
+  ansible.builtin.file:
+    path: /var/spool/samba
+    state: directory
+    owner: root
+    group: root
+    mode: "1777"
+
+- name: Write smb.conf
+  ansible.builtin.template:
+    src: smb.conf.j2
+    dest: /etc/samba/smb.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: testparm -s %s
+  notify:
+    - Restart smb
+    - Restart nmb
+
+- name: Enable and start smb and nmb
+  ansible.builtin.systemd_service:
+    name: "{{ item.item }}"
+    enabled: true
+    state: started
+  loop: "{{ _sys_samba_units.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: not ansible_check_mode or item.status.LoadState != 'not-found'

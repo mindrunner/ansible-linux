@@ -1,0 +1,48 @@
+---
+argument_specs:
+  main:
+    short_description: Runs a standalone Samba server with shares, macOS support and Time Machine
+    options:
+      sys_samba_workgroup:
+        type: str
+        default: WORKGROUP
+        description: NetBIOS workgroup (workgroup in smb.conf).
+      sys_samba_server_string:
+        type: str
+        default: "{{ inventory_hostname }}"
+        description: Server description that clients show (server string).
+      sys_samba_shares:
+        type: list
+        elements: dict
+        default: []
+        description:
+          - >-
+            Shares next to [homes], each with name and path. Optional keys:
+            comment, valid_users and write_list (lists of users), public,
+            writable, guest_ok and browseable (booleans; browseable defaults
+            to true, the others to false), force_user, force_group,
+            create_mask with force_create_mode, directory_mask with
+            force_directory_mode (the force modes default to 0000),
+            vfs_objects (list, replaces the global vfs objects),
+            time_machine (true makes the share a Time Machine target) and
+            acl_allow_execute (true lets clients run files without the
+            execute bit).
+      sys_samba_min_protocol:
+        type: str
+        default: SMB2
+        description: Oldest protocol the server accepts (server min protocol). Empty writes no line.
+      sys_samba_server_signing:
+        type: str
+        default: auto
+        description: Value of server signing.
+      sys_samba_smb_encrypt:
+        type: str
+        default: auto
+        description: Value of smb encrypt.
+      sys_samba_hosts_allow:
+        type: list
+        elements: str
+        default: []
+        description: >-
+          Addresses and networks that may connect (hosts allow), for example
+          192.168.1.0/24. Empty writes no line, so every host may connect.
