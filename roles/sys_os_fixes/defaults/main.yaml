@@ -1,0 +1,5 @@
+---
+sys_os_fixes_policy_rc_d_enabled: true
+sys_os_fixes_cloud_init_logrotate_enabled: true
+sys_os_fixes_networkd_wait_online_enabled: false
+sys_os_fixes_logrotate_reset_failed_enabled: false

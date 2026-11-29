@@ -1,0 +1,39 @@
+---
+argument_specs:
+  main:
+    short_description: Undoes what Ubuntu installer images and in-place release upgrades leave behind
+    options:
+      sys_os_fixes_policy_rc_d_enabled:
+        type: bool
+        default: true
+        description:
+          - Whether the role removes C(/usr/sbin/policy-rc.d).
+          - >-
+            Installer and container images ship this script so that packages do not start their services while the image is built. Left on a
+            host, it keeps every package from starting or restarting its service.
+      sys_os_fixes_cloud_init_logrotate_enabled:
+        type: bool
+        default: true
+        description:
+          - Whether the role removes C(/etc/logrotate.d/cloud-init) on hosts that have C(/etc/logrotate.d/cloud-init-base).
+          - >-
+            Ubuntu 26.04 moved the logrotate file of cloud-init into the package cloud-init-base. A host upgraded in place keeps the old
+            file, which dpkg marks obsolete, and logrotate fails every night on the log that both files name.
+      sys_os_fixes_networkd_wait_online_enabled:
+        type: bool
+        default: false
+        description:
+          - >-
+            Whether the role unmasks and enables C(systemd-networkd-wait-online.service), so that units ordered after C(network-
+            online.target) wait for the network.
+          - >-
+            Only for hosts whose network is managed by systemd-networkd, as with netplan on Ubuntu servers. Elsewhere the unit waits for
+            links that networkd does not manage and delays the boot.
+      sys_os_fixes_logrotate_reset_failed_enabled:
+        type: bool
+        default: false
+        description:
+          - Whether the role resets the failed state of C(logrotate.service).
+          - >-
+            systemd keeps a failed unit failed until it runs again, so an alert on failed units stays on for a day after the cause is fixed.
+            This also clears a failure that has another cause.
