@@ -1,0 +1,7 @@
+# Managed by Ansible, do not edit.
+[Unit]
+Description=Export per-cgroup array IO to the textfile collector
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cgroup-io-textfile

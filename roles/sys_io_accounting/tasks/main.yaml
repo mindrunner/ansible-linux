@@ -1,0 +1,65 @@
+---
+# In check mode the timer of a first run is not there yet, and
+# systemd_service fails when it has to start a unit it cannot find.
+- name: Read the state of the timer
+  ansible.builtin.systemd_service:
+    name: cgroup-io-textfile.timer
+  register: _sys_io_accounting_timer
+
+# Without this the kernel counts IO only for user.slice as a whole, so one
+# login session that reads the disk for hours cannot be told apart from the
+# others. systemd turns IO accounting on for the parent slices and siblings
+# of any unit that asks for it, so the drop-ins on user-.slice and
+# session-.scope give io.stat down to each session.
+- name: Create the drop-in directories of user slices and login sessions
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.d"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - user-.slice
+    - session-.scope
+
+- name: Turn on IO accounting for user slices and login sessions
+  ansible.builtin.template:
+    src: 50-io-accounting.conf.j2
+    dest: "/etc/systemd/system/{{ item.unit }}.d/50-io-accounting.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - {unit: user-.slice, section: Slice}
+    - {unit: session-.scope, section: Scope}
+  loop_control:
+    label: "{{ item.unit }}"
+  notify: Reload systemd for IO accounting
+
+- name: Install the export script
+  ansible.builtin.template:
+    src: cgroup-io-textfile.j2
+    dest: /usr/local/bin/cgroup-io-textfile
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the export service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - cgroup-io-textfile.service
+    - cgroup-io-textfile.timer
+  notify: Restart the cgroup-io-textfile timer
+
+- name: Enable and start the export timer
+  ansible.builtin.systemd_service:
+    name: cgroup-io-textfile.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode or _sys_io_accounting_timer.status.LoadState != 'not-found'

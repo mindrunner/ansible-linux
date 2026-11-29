@@ -1,0 +1,3 @@
+---
+sys_io_accounting_textfile_dir: "{{ host_textfile_dir | default('/var/lib/alloy/textcollector') }}"
+sys_io_accounting_interval: 1min

@@ -1,0 +1,53 @@
+#!/usr/bin/python3
+# Managed by Ansible, do not edit.
+# Writes per-cgroup read/write bytes on the device behind {{ sys_io_accounting_mount }}
+# as Prometheus metrics. Same kernel data cAdvisor's diskIO set reads
+# (io.stat), but only for this one device and only for cgroups that touched
+# it, so it stays a few series where cAdvisor's diskIO set has thousands.
+# cgroup="/" is the system-wide total, which also covers kernel threads
+# (nfsd, xfsaild, writeback) that sit in no cgroup.
+import os
+import tempfile
+
+ROOT = "/sys/fs/cgroup"
+DIR = "{{ sys_io_accounting_textfile_dir }}"
+MOUNT = "{{ sys_io_accounting_mount }}"
+{% raw %}
+st = os.stat(MOUNT)
+dev = f"{os.major(st.st_dev)}:{os.minor(st.st_dev)}"
+
+lines = [
+    "# HELP cgroup_io_bytes_total Bytes read/written by a cgroup on the array device",
+    "# TYPE cgroup_io_bytes_total counter",
+]
+for path, _dirs, files in os.walk(ROOT):
+    if "io.stat" not in files:
+        continue
+    try:
+        with open(os.path.join(path, "io.stat")) as f:
+            stat = f.read()
+    except OSError:
+        continue  # cgroup removed while walking
+    for row in stat.splitlines():
+        fields = row.split()
+        if not fields or fields[0] != dev:
+            continue
+        kv = dict(x.split("=", 1) for x in fields[1:])
+        rbytes, wbytes = int(kv.get("rbytes", 0)), int(kv.get("wbytes", 0))
+        if rbytes == 0 and wbytes == 0:
+            continue
+        cg = path[len(ROOT):] or "/"
+        cg = cg.replace("\\", "\\\\").replace('"', '\\"')
+        lines.append(f'cgroup_io_bytes_total{{cgroup="{cg}",op="read"}} {rbytes}')
+        lines.append(f'cgroup_io_bytes_total{{cgroup="{cg}",op="write"}} {wbytes}')
+
+fd, tmp = tempfile.mkstemp(dir=DIR, prefix=".cgroup_io.")
+try:
+    with os.fdopen(fd, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, os.path.join(DIR, "cgroup_io.prom"))
+except BaseException:
+    os.unlink(tmp)
+    raise
+{% endraw %}
