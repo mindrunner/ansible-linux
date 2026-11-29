@@ -2,3 +2,9 @@
 - name: Update the package lists for Docker's repository
   ansible.builtin.apt:
     update_cache: true
+
+- name: Restart Docker
+  ansible.builtin.systemd_service:
+    name: docker.service
+    state: restarted
+  when: not ansible_check_mode or _sys_docker_unit.status.LoadState != 'not-found'
