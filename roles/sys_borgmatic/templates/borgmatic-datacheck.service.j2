@@ -1,0 +1,25 @@
+# Managed by Ansible, do not edit.
+[Unit]
+Description=borgmatic full data verification (fast repo, non-blocking)
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/run/borgmatic.disable
+{% if sys_borgmatic_email %}
+OnFailure=borgmatic-status-email@%n.service
+{% endif %}
+
+[Service]
+Type=oneshot
+{% if sys_borgmatic_metered_check %}
+ExecCondition=/usr/local/lib/borgmatic-metered-check
+{% endif %}
+{% if sys_borgmatic_check_at_home_only %}
+# Laptops: only verify data on the home network (LAN speed)
+ExecCondition=/usr/local/lib/borgmatic-athome-check
+{% endif %}
+ExecStart=/usr/local/lib/borgmatic-datacheck
+TimeoutStartSec=infinity
+Nice=19
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+PrivateTmp=true

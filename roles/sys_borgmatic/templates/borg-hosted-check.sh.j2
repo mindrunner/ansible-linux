@@ -1,0 +1,35 @@
+#!/bin/bash
+# Managed by Ansible, do not edit.
+# Weekly local integrity check of the CLIENT hosted repos. Runs AS THE borg
+# user (which owns them) so it never leaves root-owned files that would break
+# borg serve. The repos of this host itself are left out, its own borgmatic
+# checks them. --repository-only, no passphrase involved.
+set -uo pipefail
+
+{% if sys_borgmatic_serve_check_healthchecks_url %}
+HC="{{ sys_borgmatic_serve_check_healthchecks_url }}"
+curl -fsS -m 10 --retry 3 -o /dev/null "$HC/start" || true
+{% endif %}
+
+failed=0
+shopt -s nullglob
+{% for client in sys_borgmatic_serve_clients | reject('equalto', inventory_hostname) %}
+{% set root = sys_borgmatic_serve_nvme_repo_root if client in sys_borgmatic_serve_nvme_clients else sys_borgmatic_serve_repo_root %}
+for repo in {{ root }}/{{ client }}/*; do
+  [ -f "$repo/config" ] || continue   # skip non-repo dirs
+  echo "== checking $repo =="
+  if ! borg check --repository-only --lock-wait 600 "$repo"; then
+    echo "FAILED: $repo" >&2
+    failed=1
+  fi
+done
+{% endfor %}
+
+{% if sys_borgmatic_serve_check_healthchecks_url %}
+if [ "$failed" -eq 0 ]; then
+  curl -fsS -m 10 --retry 3 -o /dev/null "$HC" || true
+else
+  curl -fsS -m 10 --retry 3 -o /dev/null "$HC/fail" || true
+fi
+{% endif %}
+exit $failed

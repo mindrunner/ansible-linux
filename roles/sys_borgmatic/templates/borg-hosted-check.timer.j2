@@ -1,0 +1,11 @@
+# Managed by Ansible, do not edit.
+[Unit]
+Description=Run local integrity check of hosted borg repos weekly
+
+[Timer]
+OnCalendar={{ sys_borgmatic_serve_check_oncalendar }}
+RandomizedDelaySec=30m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

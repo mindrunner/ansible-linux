@@ -1,0 +1,11 @@
+# Managed by Ansible, do not edit.
+[Unit]
+Description=Run borgmatic full data verification monthly
+
+[Timer]
+OnCalendar={{ sys_borgmatic_datacheck_oncalendar }}
+RandomizedDelaySec={{ sys_borgmatic_datacheck_randomized_delay }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

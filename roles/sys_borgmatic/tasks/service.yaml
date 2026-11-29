@@ -1,0 +1,197 @@
+---
+# In check mode the units of a first install are not there yet, and
+# systemd_service fails when it has to start or stop a unit it cannot find.
+- name: Read the state of the timers
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+  loop:
+    - borgmatic.timer
+    - borgmatic-check.timer
+    - borgmatic-datacheck.timer
+  register: _sys_borgmatic_timers
+
+- name: Note the timers systemd knows
+  ansible.builtin.set_fact:
+    _sys_borgmatic_known_timers: >-
+      {{ _sys_borgmatic_timers.results | rejectattr('status.LoadState', 'equalto', 'not-found')
+         | map(attribute='item') | list }}
+
+- name: Install the success metric helper
+  ansible.builtin.template:
+    src: borgmatic-success-metric.sh.j2
+    dest: /usr/local/lib/borgmatic-success-metric
+    owner: root
+    group: root
+    mode: "0755"
+  when: sys_borgmatic_success_metric_path | length > 0
+
+- name: Install the metered connection check
+  ansible.builtin.template:
+    src: metered-check.sh.j2
+    dest: /usr/local/lib/borgmatic-metered-check
+    owner: root
+    group: root
+    mode: "0755"
+  when: sys_borgmatic_metered_check
+
+- name: Install the battery check
+  ansible.builtin.template:
+    src: ac-check.sh.j2
+    dest: /usr/local/lib/borgmatic-ac-check
+    owner: root
+    group: root
+    mode: "0755"
+  when: sys_borgmatic_ac_power_check
+
+- name: Install the failure mail script and unit
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { src: status-email.sh.j2, dest: /usr/local/lib/borgmatic-status-email, mode: "0755" }
+    - { src: borgmatic-status-email@.service.j2, dest: /etc/systemd/system/borgmatic-status-email@.service, mode: "0644" }
+  notify: Reload systemd
+  when: sys_borgmatic_email | length > 0
+
+- name: Install the backup service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - borgmatic.service
+    - borgmatic.timer
+  notify: Reload systemd
+  when: sys_borgmatic_configs | length > 0
+
+- name: Enable the backup timer
+  ansible.builtin.systemd_service:
+    name: borgmatic.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when:
+    - sys_borgmatic_configs | length > 0
+    - sys_borgmatic_repositories_ready
+    - not ansible_check_mode or 'borgmatic.timer' in _sys_borgmatic_known_timers
+
+- name: Keep the backup timer off until the repositories are ready
+  ansible.builtin.systemd_service:
+    name: borgmatic.timer
+    enabled: false
+    state: stopped
+    daemon_reload: true
+  when:
+    - sys_borgmatic_configs | length > 0
+    - not sys_borgmatic_repositories_ready
+    - not ansible_check_mode or 'borgmatic.timer' in _sys_borgmatic_known_timers
+
+- name: Install the at-home check
+  ansible.builtin.template:
+    src: athome-check.sh.j2
+    dest: /usr/local/lib/borgmatic-athome-check
+    owner: root
+    group: root
+    mode: "0755"
+  when: sys_borgmatic_check_at_home_only
+
+- name: Install the data verification script
+  ansible.builtin.template:
+    src: borgmatic-datacheck.sh.j2
+    dest: /usr/local/lib/borgmatic-datacheck
+    owner: root
+    group: root
+    mode: "0755"
+  when: sys_borgmatic_datacheck_enabled
+
+- name: Install the data verification service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - borgmatic-datacheck.service
+    - borgmatic-datacheck.timer
+  notify: Reload systemd
+  when: sys_borgmatic_datacheck_enabled
+
+- name: Enable the data verification timer
+  ansible.builtin.systemd_service:
+    name: borgmatic-datacheck.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when:
+    - sys_borgmatic_datacheck_enabled
+    - not ansible_check_mode or 'borgmatic-datacheck.timer' in _sys_borgmatic_known_timers
+
+- name: Remove the data verification where it is off
+  when: not sys_borgmatic_datacheck_enabled
+  block:
+    - name: Stop and disable the data verification timer
+      ansible.builtin.systemd_service:
+        name: borgmatic-datacheck.timer
+        state: stopped
+        enabled: false
+      when: "'borgmatic-datacheck.timer' in _sys_borgmatic_known_timers"
+
+    - name: Delete the data verification files
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/systemd/system/borgmatic-datacheck.service
+        - /etc/systemd/system/borgmatic-datacheck.timer
+        - /usr/local/lib/borgmatic-datacheck
+      notify: Reload systemd
+
+- name: Install the forced check script
+  ansible.builtin.template:
+    src: borgmatic-forced-check.sh.j2
+    dest: /usr/local/lib/borgmatic-forced-check
+    owner: root
+    group: root
+    mode: "0755"
+  when: sys_borgmatic_configs | length > 0
+
+- name: Install the forced check service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - borgmatic-check.service
+    - borgmatic-check.timer
+  notify: Reload systemd
+  when: sys_borgmatic_configs | length > 0
+
+- name: Enable the forced check timer
+  ansible.builtin.systemd_service:
+    name: borgmatic-check.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when:
+    - sys_borgmatic_configs | length > 0
+    - sys_borgmatic_repositories_ready
+    - not ansible_check_mode or 'borgmatic-check.timer' in _sys_borgmatic_known_timers
+
+- name: Keep the forced check timer off until the repositories are ready
+  ansible.builtin.systemd_service:
+    name: borgmatic-check.timer
+    enabled: false
+    state: stopped
+    daemon_reload: true
+  when:
+    - sys_borgmatic_configs | length > 0
+    - not sys_borgmatic_repositories_ready
+    - not ansible_check_mode or 'borgmatic-check.timer' in _sys_borgmatic_known_timers

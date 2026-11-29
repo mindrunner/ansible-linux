@@ -1,0 +1,38 @@
+# Managed by Ansible, do not edit.
+[Unit]
+Description=borgmatic backup
+Wants=network-online.target
+After=network-online.target
+# Prevent overlapping with manual runs
+ConditionPathExists=!/run/borgmatic.disable
+{% if sys_borgmatic_email %}
+OnFailure=borgmatic-status-email@%n.service
+{% endif %}
+
+[Service]
+Type=oneshot
+{% if sys_borgmatic_metered_check %}
+# Skip the run (exit cleanly) when the default route is metered
+ExecCondition=/usr/local/lib/borgmatic-metered-check
+{% endif %}
+{% if sys_borgmatic_ac_power_check %}
+# Skip when running on battery
+ExecCondition=/usr/local/lib/borgmatic-ac-check
+{% endif %}
+# Backup only — fast and predictable. ALL consistency checks run on their own
+# timers (borgmatic-check monthly, borgmatic-datacheck monthly, borg-hosted-
+# check weekly) so the daily run never varies in duration.
+ExecStart={{ sys_borgmatic_bin }} create prune compact --verbosity -1 --syslog-verbosity 1
+{% if sys_borgmatic_success_metric_path %}
+# ExecStartPost runs only after the backup command succeeds for every configured
+# borgmatic repository. A failed or partial run therefore cannot refresh it.
+ExecStartPost=/usr/local/lib/borgmatic-success-metric
+{% endif %}
+# Backups can legitimately run for hours
+TimeoutStartSec=infinity
+Nice=19
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+PrivateTmp=true
+LockPersonality=true
+ProtectHostname=true

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Managed by Ansible, do not edit.
+# Full data verification (borg check --verify-data) against the FAST repo only
+# ({{ sys_borgmatic_datacheck_fast_label }}), a local or LAN repository.
+# Non-blocking: separate from the daily backup chain.
+set -uo pipefail
+
+{% if sys_borgmatic_datacheck_healthchecks_url %}
+HC="{{ sys_borgmatic_datacheck_healthchecks_url }}"
+curl -fsS -m 10 --retry 3 -o /dev/null "$HC/start" || true
+{% endif %}
+
+if {{ sys_borgmatic_bin }} check --only data --repository {{ sys_borgmatic_datacheck_fast_label }} --verbosity 1 --syslog-verbosity 1; then
+{% if sys_borgmatic_datacheck_healthchecks_url %}
+  curl -fsS -m 10 --retry 3 -o /dev/null "$HC" || true
+{% endif %}
+  exit 0
+else
+  rc=$?
+{% if sys_borgmatic_datacheck_healthchecks_url %}
+  curl -fsS -m 10 --retry 3 -o /dev/null "$HC/fail" || true
+{% endif %}
+  exit $rc
+fi

@@ -1,0 +1,11 @@
+# Managed by Ansible, do not edit.
+[Unit]
+Description=Run borgmatic forced consistency check monthly
+
+[Timer]
+OnCalendar={{ sys_borgmatic_check_oncalendar }}
+RandomizedDelaySec={{ sys_borgmatic_check_randomized_delay }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

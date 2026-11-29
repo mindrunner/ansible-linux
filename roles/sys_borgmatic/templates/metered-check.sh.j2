@@ -1,0 +1,19 @@
+#!/bin/bash
+# Managed by Ansible, do not edit.
+# Exit 1 (skip backup) when the default route interface is metered.
+set -u
+
+defroute=$(ip route list 0/0 | sed -r 's/.*dev (\S*).*/\1/g' | head -n1)
+if [[ -z "$defroute" ]]; then
+  echo "borgmatic-metered-check: no default route, skipping backup"
+  exit 1
+fi
+
+metered=$(nmcli -t -f GENERAL.METERED dev show "$defroute" 2>/dev/null | cut -d':' -f2)
+case "$metered" in
+  yes|"yes (guessed)")
+    echo "borgmatic-metered-check: $defroute is metered, skipping backup"
+    exit 1
+    ;;
+esac
+exit 0

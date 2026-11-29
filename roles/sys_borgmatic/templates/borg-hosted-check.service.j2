@@ -1,0 +1,17 @@
+# Managed by Ansible, do not edit.
+[Unit]
+Description=Local integrity check of hosted borg repos
+{% if sys_borgmatic_email %}
+OnFailure=borgmatic-status-email@%n.service
+{% endif %}
+
+[Service]
+Type=oneshot
+# Run as the borg user (owns the client repos) so root never touches them
+User={{ sys_borgmatic_serve_user }}
+Group={{ sys_borgmatic_serve_user }}
+ExecStart=/usr/local/lib/borg-hosted-check
+TimeoutStartSec=infinity
+Nice=19
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

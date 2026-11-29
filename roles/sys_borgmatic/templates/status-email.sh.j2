@@ -1,0 +1,22 @@
+#!/bin/bash
+# Managed by Ansible, do not edit.
+# Email the journal of a failed borgmatic unit via msmtp. Arg: failed unit name.
+set -u
+unit="${1:-borgmatic.service}"
+to="{{ sys_borgmatic_email }}"
+host="$(hostname -s)"
+
+{
+  echo "To: ${to}"
+{% if sys_borgmatic_email_from %}
+  echo "From: {{ sys_borgmatic_email_from }}"
+{% endif %}
+  echo "Subject: [borg] FAILED ${unit} on ${host}"
+  echo "Content-Type: text/plain; charset=UTF-8"
+  echo
+  echo "=== systemctl status ==="
+  systemctl status --full --no-pager "${unit}" 2>&1 | head -n 30
+  echo
+  echo "=== last 200 journal lines ==="
+  journalctl -u "${unit}" -n 200 --no-pager 2>&1
+} | msmtp "${to}"
