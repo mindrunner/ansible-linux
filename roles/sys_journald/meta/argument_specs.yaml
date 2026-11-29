@@ -1,0 +1,26 @@
+---
+argument_specs:
+  main:
+    short_description: Keeps the journal on disk and sets its size and age limits
+    options:
+      sys_journald_system_max_use:
+        type: str
+        default: ""
+        description: >-
+          SystemMaxUse of journald.conf(5), the most disk space the journal in
+          /var/log/journal may use, for example 30G. Empty leaves the journald
+          default, 10% of the file system and at most 4G.
+      sys_journald_system_keep_free:
+        type: str
+        default: ""
+        description: >-
+          SystemKeepFree of journald.conf(5), the disk space journald leaves
+          free for others, for example 100G. Empty leaves the journald
+          default, 15% of the file system and at most 4G.
+      sys_journald_max_retention_sec:
+        type: str
+        default: ""
+        description: >-
+          MaxRetentionSec of journald.conf(5), the age after which journald
+          deletes entries, for example 90d. Empty leaves the journald default,
+          no age limit, so only the size limits apply.

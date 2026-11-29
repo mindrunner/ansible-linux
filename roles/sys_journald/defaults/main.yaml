@@ -1,0 +1,4 @@
+---
+sys_journald_system_max_use: ""
+sys_journald_system_keep_free: ""
+sys_journald_max_retention_sec: ""

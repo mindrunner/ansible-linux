@@ -1,0 +1,12 @@
+# Managed by Ansible, do not edit.
+[Journal]
+Storage=persistent
+{% if sys_journald_system_max_use %}
+SystemMaxUse={{ sys_journald_system_max_use }}
+{% endif %}
+{% if sys_journald_system_keep_free %}
+SystemKeepFree={{ sys_journald_system_keep_free }}
+{% endif %}
+{% if sys_journald_max_retention_sec %}
+MaxRetentionSec={{ sys_journald_max_retention_sec }}
+{% endif %}
