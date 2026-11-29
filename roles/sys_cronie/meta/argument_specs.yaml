@@ -1,0 +1,39 @@
+---
+argument_specs:
+  main:
+    short_description: Runs cronie and manages a user's cron jobs and the anacron start window
+    options:
+      sys_cronie_mailto:
+        type: str
+        default: ""
+        description: >-
+          MAILTO in the crontab of sys_cronie_user: cron mails the output of
+          its jobs there. Empty leaves MAILTO as it is.
+      sys_cronie_user:
+        type: str
+        default: root
+        description: >-
+          User whose crontab gets MAILTO, SHELL=/bin/bash and the jobs without
+          their own user.
+      sys_cronie_jobs:
+        type: list
+        elements: dict
+        default: []
+        description: >-
+          Cron jobs, each with name and job, and optionally minute, hour, day,
+          month and weekday (default *), special_time (such as daily), user
+          (default sys_cronie_user) and state (present or absent). The name
+          marks the job in the crontab, so changing it adds a second job.
+      sys_cronie_anacron_start_hours_range:
+        type: str
+        default: ""
+        description: >-
+          START_HOURS_RANGE in /etc/anacrontab, the hours in which anacron
+          starts cron.daily, cron.weekly and cron.monthly, for example 3-5.
+          Empty leaves the line as it is.
+      sys_cronie_anacron_random_delay:
+        type: str
+        default: ""
+        description: >-
+          RANDOM_DELAY in /etc/anacrontab, the most minutes anacron adds to the
+          delay of each job. Empty leaves the line as it is.

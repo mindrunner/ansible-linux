@@ -1,0 +1,63 @@
+---
+- name: Install cronie
+  ansible.builtin.package:
+    name: cronie
+    state: present
+
+# In check mode a first install has neither the unit nor crontab, which the
+# cron module needs.
+- name: Read the state of cronie
+  ansible.builtin.systemd_service:
+    name: cronie
+  register: _sys_cronie_unit
+
+- name: Enable and start cronie
+  ansible.builtin.systemd_service:
+    name: cronie
+    enabled: true
+    state: started
+  when: not ansible_check_mode or _sys_cronie_unit.status.LoadState != 'not-found'
+
+- name: Manage the crontab
+  when: not ansible_check_mode or _sys_cronie_unit.status.LoadState != 'not-found'
+  block:
+    - name: Set MAILTO
+      ansible.builtin.cron:
+        name: MAILTO
+        env: true
+        job: "{{ sys_cronie_mailto }}"
+        user: "{{ sys_cronie_user }}"
+      when: sys_cronie_mailto | length > 0
+
+    - name: Set SHELL
+      ansible.builtin.cron:
+        name: SHELL
+        env: true
+        job: /bin/bash
+        user: "{{ sys_cronie_user }}"
+
+    - name: Manage the cron jobs
+      ansible.builtin.cron:
+        name: "{{ item.name }}"
+        minute: "{{ item.minute | default('*') }}"
+        hour: "{{ item.hour | default('*') }}"
+        day: "{{ item.day | default('*') }}"
+        month: "{{ item.month | default('*') }}"
+        weekday: "{{ item.weekday | default('*') }}"
+        job: "{{ item.job }}"
+        user: "{{ item.user | default(sys_cronie_user) }}"
+        special_time: "{{ item.special_time | default(omit) }}"
+        state: "{{ item.state | default('present') }}"
+      loop: "{{ sys_cronie_jobs }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Set the anacron start window
+      ansible.builtin.lineinfile:
+        path: /etc/anacrontab
+        regexp: "^{{ item.key }}="
+        line: "{{ item.key }}={{ item.value }}"
+      loop:
+        - { key: START_HOURS_RANGE, value: "{{ sys_cronie_anacron_start_hours_range }}" }
+        - { key: RANDOM_DELAY, value: "{{ sys_cronie_anacron_random_delay }}" }
+      when: item.value | string | length > 0
