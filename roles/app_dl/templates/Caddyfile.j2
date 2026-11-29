@@ -1,0 +1,27 @@
+# Managed by Ansible, do not edit.
+{
+	auto_https off
+	order webdav before file_server
+	metrics
+}
+
+:80 {
+	@upload method PUT
+	route @upload {
+		basic_auth {
+			{{ app_dl_upload_user }} {{ app_dl_upload_htpasswd }}
+		}
+		webdav {
+			root /srv
+		}
+	}
+
+	route {
+		basic_auth {
+			{{ app_dl_download_user }} {{ app_dl_download_htpasswd }}
+		}
+		file_server browse {
+			root /srv
+		}
+	}
+}

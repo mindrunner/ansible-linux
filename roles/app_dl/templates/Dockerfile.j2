@@ -1,0 +1,6 @@
+# Managed by Ansible, do not edit.
+FROM caddy:{{ app_dl_caddy_version }}-builder AS builder
+RUN xcaddy build --with github.com/mholt/caddy-webdav@{{ app_dl_webdav_version }}
+
+FROM caddy:{{ app_dl_caddy_version }}
+COPY --from=builder /usr/bin/caddy /usr/bin/caddy

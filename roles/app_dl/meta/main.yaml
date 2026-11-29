@@ -1,0 +1,14 @@
+---
+galaxy_info:
+  author: lukas (mindrunner)
+  description: Serves files over HTTP with Caddy, with basic auth for downloads and WebDAV uploads
+  license: Apache-2.0
+  min_ansible_version: "2.19"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - resolute
+    - name: ArchLinux
+      versions:
+        - all
+dependencies: []
