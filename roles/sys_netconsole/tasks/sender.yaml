@@ -1,0 +1,26 @@
+---
+- name: Write the options of the netconsole module
+  ansible.builtin.template:
+    src: netconsole.conf.j2
+    dest: /etc/modprobe.d/netconsole.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload netconsole
+
+- name: Install the netconsole unit
+  ansible.builtin.template:
+    src: netconsole.service.j2
+    dest: /etc/systemd/system/netconsole.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload netconsole
+
+- name: Enable and start netconsole
+  ansible.builtin.systemd_service:
+    name: netconsole.service
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode or _sys_netconsole_unit.status.LoadState != 'not-found'

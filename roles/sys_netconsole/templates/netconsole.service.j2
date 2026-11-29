@@ -1,0 +1,14 @@
+# Managed by Ansible, do not edit.
+[Unit]
+Description=Netconsole kernel logger
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=modprobe netconsole
+ExecStop=modprobe -r netconsole
+
+[Install]
+WantedBy=multi-user.target

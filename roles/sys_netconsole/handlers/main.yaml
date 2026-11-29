@@ -1,0 +1,15 @@
+---
+# The module reads its options when it is loaded.
+- name: Reload netconsole
+  ansible.builtin.systemd_service:
+    name: netconsole.service
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode or _sys_netconsole_unit.status.LoadState != 'not-found'
+
+- name: Restart the netconsole receiver
+  ansible.builtin.systemd_service:
+    name: netconsole-receiver.service
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode or _sys_netconsole_unit.status.LoadState != 'not-found'

@@ -1,0 +1,24 @@
+---
+- name: Check the sender settings
+  ansible.builtin.assert:
+    that:
+      - sys_netconsole_local_mac | length > 0
+      - sys_netconsole_remote_ip | length > 0
+    fail_msg: A sender needs sys_netconsole_local_mac and sys_netconsole_remote_ip.
+    quiet: true
+  when: sys_netconsole_mode == 'sender'
+
+# In check mode the unit of a first run is not there yet, and systemd_service
+# fails when it has to start a unit it cannot find.
+- name: Read the state of the unit
+  ansible.builtin.systemd_service:
+    name: "{{ 'netconsole.service' if sys_netconsole_mode == 'sender' else 'netconsole-receiver.service' }}"
+  register: _sys_netconsole_unit
+
+- name: Set up the sender
+  ansible.builtin.include_tasks: sender.yaml
+  when: sys_netconsole_mode == 'sender'
+
+- name: Set up the receiver
+  ansible.builtin.include_tasks: receiver.yaml
+  when: sys_netconsole_mode == 'receiver'
