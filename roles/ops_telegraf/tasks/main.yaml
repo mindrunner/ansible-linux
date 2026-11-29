@@ -6,14 +6,20 @@
     name: telegraf
   register: _ops_telegraf_unit
 
-- name: Install Telegraf from the InfluxData apt repository
-  ansible.builtin.include_tasks: install_apt.yaml
+# Earlier versions of this role installed the package from the InfluxData apt
+# repository. Its index on repos.influxdata.com can fail "apt update" with
+# "File has unexpected size", which stops every apt run on the host.
+- name: Remove the InfluxData apt repository and its signing key
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/apt/sources.list.d/influxdata.sources
+    - /etc/apt/keyrings/influxdata-archive.asc
   when: ansible_facts['os_family'] == 'Debian'
 
-# Arch Linux has no Telegraf package.
 - name: Install Telegraf from the release archive
   ansible.builtin.include_tasks: install_release.yaml
-  when: ansible_facts['os_family'] == 'Archlinux'
 
 - name: Write the passwords of the InfluxDB outputs
   ansible.builtin.template:

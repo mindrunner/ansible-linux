@@ -4,9 +4,9 @@ Installs Telegraf as a bridge between two metric formats. Some programs push the
 
 ## Requirements
 
-Runs on Ubuntu 24.04 and 26.04 and on Debian 13, where the package comes from the InfluxData apt repository at `repos.influxdata.com`.
+Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. The role downloads the release archive of `ops_telegraf_version` from `dl.influxdata.com`, checks it against `ops_telegraf_checksum`, installs the binary to `/usr/local/bin` and writes the unit of the archive to `/etc/systemd/system`. The archive is the one for x86_64.
 
-Arch Linux has no Telegraf package. There the role downloads the release archive of `ops_telegraf_version` from `dl.influxdata.com`, checks it against `ops_telegraf_checksum`, installs the binary to `/usr/local/bin` and writes the unit of the archive. The archive is the one for x86_64.
+Earlier versions of the role installed the package from the InfluxData apt repository on Ubuntu and Debian. The role deletes that repository and its signing key. An installed `telegraf` package is left in place, but its unit in `/usr/lib/systemd/system` is overridden by the one in `/etc/systemd/system`, so it no longer runs. Remove the package with apt when you like; its removal script deletes `/etc/default/telegraf`, so run the role again afterwards.
 
 ## Variables
 
