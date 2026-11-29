@@ -3,3 +3,8 @@
 ## 0.1.0 (unreleased)
 
 - First release: 36 roles and the `disk_layout` filter plugin, moved from `mindrunner.solana` 0.1.4 with their variables and defaults unchanged. Call them as `mindrunner.linux.<role>` instead of `mindrunner.solana.<role>`, and the filters as `mindrunner.linux.<filter>`.
+- New roles from mindrunner/infra: `sys_bind`, `sys_borgmatic`, `sys_cronie`, `sys_ddclient`, `sys_hd_idle`, `sys_hdd_textfile`, `sys_io_accounting`, `sys_journald`, `sys_netconsole`, `sys_networkd_dropins`, `sys_nfs`, `sys_nic_watchdog`, `sys_reboot_watchdog`, `sys_samba`, `sys_smartd`, `sys_sshd`, `sys_swap`, `sys_syncthing`, `sys_ufw_egress` and `sys_xfs_quota`.
+- New roles `app_dl` (one role for the two download servers of the consumers), `sys_msmtp` and `sys_os_fixes`.
+- Shared variables `host_ssh_port` and `host_textfile_dir`, documented in docs/shared-variables.md. `sys_ufw` takes its SSH port from `host_ssh_port`; `ops_alloy`, `ops_exposure_scan`, `sys_hdd_textfile`, `sys_io_accounting` and `sys_xfs_quota` take their textfile directory from `host_textfile_dir`. Both fall back to the old defaults.
+- `sys_docker`: new variable `sys_docker_daemon_config` writes `/etc/docker/daemon.json` and restarts Docker when the settings change.
+- `ops_telegraf`: installs the pinned release archive on Debian and Ubuntu too, and removes the InfluxData apt repository and its key that earlier versions added. That fixes `apt update` failing with "File has unexpected size". Check mode no longer fails on hosts without `/opt/telegraf`.
