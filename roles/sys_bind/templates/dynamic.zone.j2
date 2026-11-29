@@ -1,0 +1,11 @@
+; Created once by Ansible. named owns this file afterwards: the
+; records come from dynamic updates, edits here are lost.
+$ORIGIN {{ item.name }}.
+$TTL {{ item.ttl | default(60) }}
+@	IN	SOA	{{ item.ns }} {{ item.hostmaster }} (
+		1	; serial, named counts up with each update
+		3600	; refresh
+		600	; retry
+		604800	; expire
+		60 )	; negative cache TTL
+@	IN	NS	{{ item.ns }}

@@ -1,0 +1,98 @@
+// Managed by Ansible, do not edit.
+
+options {
+    directory "{{ _sys_bind_dir }}";
+    pid-file "/run/named/named.pid";
+
+{% if sys_bind_listen_ipv6 | length > 0 %}
+    listen-on-v6 { {{ sys_bind_listen_ipv6 | join('; ') }}; };
+{% endif %}
+    listen-on { {{ sys_bind_listen_ipv4 | join('; ') }}; };
+
+    allow-recursion { {{ sys_bind_allow_recursion | join('; ') }}; };
+    allow-transfer { none; };
+    allow-update { none; };
+    allow-query { localhost; any; };
+
+    // Hide version and identity
+    version none;
+    hostname none;
+    server-id none;
+
+    dnssec-validation auto;
+
+{% if sys_bind_minimal_responses %}
+    minimal-responses yes;
+{% endif %}
+
+{% if sys_bind_querylog %}
+    querylog yes;
+{% endif %}
+
+{% if sys_bind_rate_limit_enabled %}
+    rate-limit {
+        responses-per-second {{ sys_bind_rate_limit_responses_per_second }};
+        window {{ sys_bind_rate_limit_window }};
+    };
+{% endif %}
+};
+
+{% if sys_bind_tsig_keys | length > 0 %}
+include "{{ _sys_bind_tsig_file }}";
+
+{% endif %}
+{% if ansible_facts['os_family'] == 'Archlinux' %}
+zone "localhost" IN {
+    type master;
+    file "localhost.zone";
+};
+
+zone "0.0.127.in-addr.arpa" IN {
+    type master;
+    file "127.0.0.zone";
+};
+
+zone "1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.ip6.arpa" {
+    type master;
+    file "localhost.ip6.zone";
+};
+{% endif %}
+
+{% for zone in sys_bind_slave_zones %}
+zone "{{ zone.name }}" IN {
+    type slave;
+    file "{{ zone.file }}";
+    masters {
+        {{ sys_bind_master_server }};
+    };
+    allow-query { any; };
+    allow-transfer { none; };
+};
+
+{% endfor %}
+
+{% for zone in sys_bind_primary_zones %}
+zone "{{ zone.name }}" IN {
+    type primary;
+    file "{{ zone.file }}";
+    allow-query { {{ zone.allow_query | default(['localhost']) | join('; ') }}; };
+    allow-transfer { none; };
+};
+
+{% endfor %}
+
+{% for zone in sys_bind_dynamic_zones %}
+// Dynamic zone: records only through RFC 2136 updates signed with a key.
+zone "{{ zone.name }}" IN {
+    type primary;
+    file "{{ zone.file }}";
+    allow-query { any; };
+    allow-transfer { none; };
+    update-policy {
+{% for g in zone.grants %}
+        grant {{ g.key }} name {{ g.name }} {{ g.types | join(' ') }};
+{% endfor %}
+    };
+};
+
+{% endfor %}

@@ -1,0 +1,8 @@
+// Managed by Ansible, do not edit.
+// TSIG keys for dynamic updates.
+{% for key in sys_bind_tsig_keys %}
+key "{{ key.name }}" {
+    algorithm {{ key.algorithm }};
+    secret "{{ key.secret }}";
+};
+{% endfor %}

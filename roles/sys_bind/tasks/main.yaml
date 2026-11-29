@@ -1,0 +1,100 @@
+---
+# Debian and Ubuntu keep the configuration in /etc/bind and the zones in
+# /var/cache/bind, where AppArmor lets named write, and run named as bind.
+# Arch Linux uses /etc/named.conf, /var/named and the user named.
+- name: Choose the paths of the distribution
+  ansible.builtin.set_fact:
+    _sys_bind_package: "{{ 'bind' if ansible_facts['os_family'] == 'Archlinux' else 'bind9' }}"
+    _sys_bind_user: "{{ 'named' if ansible_facts['os_family'] == 'Archlinux' else 'bind' }}"
+    _sys_bind_conf: "{{ '/etc/named.conf' if ansible_facts['os_family'] == 'Archlinux' else '/etc/bind/named.conf' }}"
+    _sys_bind_dir: "{{ '/var/named' if ansible_facts['os_family'] == 'Archlinux' else '/var/cache/bind' }}"
+    _sys_bind_dir_owner: "{{ 'named' if ansible_facts['os_family'] == 'Archlinux' else 'root' }}"
+    _sys_bind_dir_mode: "{{ '0755' if ansible_facts['os_family'] == 'Archlinux' else '0775' }}"
+    _sys_bind_tsig_file: "{{ '/etc/named.tsig-keys.conf' if ansible_facts['os_family'] == 'Archlinux' else '/etc/bind/named.tsig-keys.conf' }}"
+
+- name: Check the primary server of the secondary zones
+  ansible.builtin.assert:
+    that: sys_bind_master_server | length > 0
+    fail_msg: sys_bind_slave_zones need sys_bind_master_server.
+    quiet: true
+  when: sys_bind_slave_zones | length > 0
+
+- name: Install bind
+  ansible.builtin.package:
+    name: "{{ _sys_bind_package }}"
+    state: present
+
+# In check mode the unit, the user and the tools of a first install are not
+# there yet.
+- name: Read the state of named
+  ansible.builtin.systemd_service:
+    name: named
+  register: _sys_bind_unit
+
+- name: Set up named
+  when: not ansible_check_mode or _sys_bind_unit.status.LoadState != 'not-found'
+  block:
+    - name: Create the working directory of named
+      ansible.builtin.file:
+        path: "{{ _sys_bind_dir }}"
+        state: directory
+        owner: "{{ _sys_bind_dir_owner }}"
+        group: "{{ _sys_bind_user }}"
+        mode: "{{ _sys_bind_dir_mode }}"
+
+    - name: Write the primary zones
+      ansible.builtin.template:
+        src: primary.zone.j2
+        dest: "{{ _sys_bind_dir }}/{{ item.file }}"
+        owner: root
+        group: "{{ _sys_bind_user }}"
+        mode: "0640"
+        validate: "named-checkzone {{ item.name }} %s"
+      loop: "{{ sys_bind_primary_zones }}"
+      loop_control:
+        label: "{{ item.name }}"
+      notify: Reload named
+
+    - name: Write the TSIG keys
+      ansible.builtin.template:
+        src: tsig-keys.conf.j2
+        dest: "{{ _sys_bind_tsig_file }}"
+        owner: root
+        group: "{{ _sys_bind_user }}"
+        mode: "0640"
+      when:
+        - sys_bind_tsig_keys | length > 0
+        - sys_bind_tsig_keys_write
+      no_log: true
+      notify: Reload named
+
+    # force: false, named owns the file after the first start (dynamic updates).
+    - name: Create the dynamic zone files
+      ansible.builtin.template:
+        src: dynamic.zone.j2
+        dest: "{{ _sys_bind_dir }}/{{ item.file }}"
+        owner: "{{ _sys_bind_user }}"
+        group: "{{ _sys_bind_user }}"
+        mode: "0644"
+        force: false
+        validate: "named-checkzone {{ item.name }} %s"
+      loop: "{{ sys_bind_dynamic_zones }}"
+      loop_control:
+        label: "{{ item.name }}"
+      notify: Restart named
+
+    - name: Write named.conf
+      ansible.builtin.template:
+        src: named.conf.j2
+        dest: "{{ _sys_bind_conf }}"
+        owner: root
+        group: "{{ _sys_bind_user }}"
+        mode: "0640"
+        validate: "named-checkconf %s"
+      notify: Restart named
+
+    - name: Enable and start named
+      ansible.builtin.systemd_service:
+        name: named
+        enabled: true
+        state: started
