@@ -1,0 +1,23 @@
+---
+argument_specs:
+  main:
+    short_description: Applies an ordered set of ufw route rules for one Docker network
+    description:
+      - Keeps one named set of C(ufw route) rules at the top of the forward chain, in the order given.
+      - The set sits above the route allows of C(mindrunner.linux.sys_ufw_docker).
+      - Meant for limits on what the containers of one network may reach, with exceptions first and the denies after them.
+      - Run the role once per set. Sets with different names do not touch each other.
+    options:
+      sys_ufw_egress_name:
+        type: str
+        required: true
+        description:
+          - Name of the set, with lower case letters, digits and dashes only.
+          - Every rule of the set carries the ufw comment C(egress-<name>), and the rules live in C(/etc/ufw/egress-<name>.rules).
+      sys_ufw_egress_rules:
+        type: list
+        elements: str
+        required: true
+        description:
+          - The rules, in order, each as the arguments of C(ufw route), such as V(deny from 172.30.0.0/16 to 10.0.0.0/8).
+          - The set is applied again when a rule changes or ufw lost one of them, for example after C(ufw reset).

@@ -1,0 +1,6 @@
+# Managed by Ansible, do not edit.
+# ufw route rules "{{ sys_ufw_egress_name }}", applied in this order by
+# /usr/local/sbin/ufw-egress.sh at the top of the forward chain.
+{% for rule in sys_ufw_egress_rules %}
+{{ rule }}
+{% endfor %}
