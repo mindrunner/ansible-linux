@@ -5,7 +5,8 @@
     system: true
     home: /etc/telegraf
     create_home: false
-    shell: /usr/bin/nologin
+    # The shell that the Debian package of Telegraf gives the account.
+    shell: "{{ '/bin/false' if ansible_facts['os_family'] == 'Debian' else '/usr/bin/nologin' }}"
 
 - name: Create the directories of Telegraf
   ansible.builtin.file:
@@ -18,7 +19,10 @@
     - /etc/telegraf
     - /etc/telegraf/telegraf.d
     - /opt/telegraf
+  register: _ops_telegraf_dirs
 
+# In check mode a directory that is new on the host is not created, so there
+# is nowhere to download to.
 - name: Download the release archive
   ansible.builtin.get_url:
     url: "{{ ops_telegraf_download_url }}"
@@ -28,15 +32,17 @@
     group: root
     mode: "0644"
   register: _ops_telegraf_archive
+  when: not (ansible_check_mode and _ops_telegraf_dirs is changed)
 
-# The directory /opt/telegraf is new in check mode, so there is nothing to unpack.
+# In check mode the archive of a new version is not downloaded, so there is
+# nothing to unpack.
 - name: Unpack the release archive
   ansible.builtin.unarchive:
     src: "/opt/telegraf/telegraf-{{ ops_telegraf_version }}.tar.gz"
     dest: /opt/telegraf
     remote_src: true
     creates: "/opt/telegraf/telegraf-{{ ops_telegraf_version }}/usr/bin/telegraf"
-  when: not (ansible_check_mode and _ops_telegraf_archive is changed)
+  when: not (ansible_check_mode and (_ops_telegraf_dirs is changed or _ops_telegraf_archive is changed))
 
 - name: Install the binary
   ansible.builtin.copy:
@@ -46,7 +52,7 @@
     owner: root
     group: root
     mode: "0755"
-  when: not (ansible_check_mode and _ops_telegraf_archive is changed)
+  when: not (ansible_check_mode and (_ops_telegraf_dirs is changed or _ops_telegraf_archive is changed))
   notify: Restart Telegraf
 
 - name: Write the unit
