@@ -1,0 +1,8 @@
+# Managed by Ansible, do not edit.
+[Unit]
+Description=Re-attach {{ sys_nic_watchdog_interface }} when it dropped off the PCIe bus
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/nic-watchdog.env
+ExecStart=/usr/local/sbin/nic-watchdog

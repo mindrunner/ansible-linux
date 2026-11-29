@@ -1,0 +1,56 @@
+---
+argument_specs:
+  main:
+    short_description: Brings back a network card that dropped off the PCIe bus
+    description:
+      - A timer checks the card every minute. When it is gone, the kernel logged a lost PCIe link for it, or the gateway stopped answering, the watchdog acts.
+      - It removes the PCI device and rescans the bus. That brings the card back without a reboot.
+    options:
+      sys_nic_watchdog_pci_address:
+        type: str
+        required: true
+        description: PCI address of the card as C(lspci -D) prints it, such as V(0000:0d:00.0).
+      sys_nic_watchdog_interface:
+        type: str
+        required: true
+        description: Name of the card's interface, such as V(enp13s0).
+      sys_nic_watchdog_gateway_fail_limit:
+        type: int
+        default: 3
+        description:
+          - Failed checks of the default gateway in a row (one check a minute) before the card is reset, also without a kernel message.
+          - This catches hangs that log nothing.
+      sys_nic_watchdog_aspm_policy:
+        type: str
+        default: performance
+        description:
+          - PCIe ASPM policy that the watchdog sets before each reset.
+          - The role also puts it on the kernel command line of O(sys_nic_watchdog_boot_entries) as C(pcie_aspm.policy=).
+          - V(performance) keeps the link out of the L0s and L1 power states.
+          - Empty leaves the policy alone.
+      sys_nic_watchdog_boot_entries:
+        type: list
+        elements: str
+        default: []
+        description:
+          - File names of the systemd-boot entries in O(sys_nic_watchdog_boot_entries_dir) that get the ASPM parameter. It takes effect at the next boot.
+          - An entry that already has a C(pcie_aspm.policy=) parameter is left alone.
+      sys_nic_watchdog_boot_entries_dir:
+        type: path
+        default: /boot/loader/entries
+        description: Directory of the systemd-boot entries.
+      sys_nic_watchdog_telegram_bot_token:
+        type: str
+        default: ""
+        no_log: true
+        description:
+          - Token of a Telegram bot that sends a message after each reset. The token goes into C(/etc/nic-watchdog.env), readable by root only.
+          - Empty sends no message.
+      sys_nic_watchdog_telegram_chat_id:
+        type: str
+        default: ""
+        description: Telegram chat the message goes to.
+      sys_nic_watchdog_telegram_thread_id:
+        type: str
+        default: ""
+        description: Topic of a Telegram forum chat. Empty posts into the chat itself.
