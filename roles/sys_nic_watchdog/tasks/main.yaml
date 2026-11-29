@@ -1,0 +1,60 @@
+---
+# In check mode the timer of a first run is not there yet, and
+# systemd_service fails when it has to start a unit it cannot find.
+- name: Read the state of the timer
+  ansible.builtin.systemd_service:
+    name: nic-watchdog.timer
+  register: _sys_nic_watchdog_timer
+
+- name: Install curl and ping
+  ansible.builtin.package:
+    name:
+      - curl
+      - "{{ 'iputils' if ansible_facts['os_family'] == 'Archlinux' else 'iputils-ping' }}"
+    state: present
+
+# Takes effect on the next boot. The watchdog also sets the policy at run
+# time before each reset.
+- name: Put the PCIe ASPM policy on the kernel command line
+  ansible.builtin.replace:
+    path: "{{ sys_nic_watchdog_boot_entries_dir }}/{{ item }}"
+    regexp: '^(options(?!.*\bpcie_aspm\.policy=)\s.*?)[ \t]*$'
+    replace: '\1 pcie_aspm.policy={{ sys_nic_watchdog_aspm_policy }}'
+  loop: "{{ sys_nic_watchdog_boot_entries }}"
+  when: sys_nic_watchdog_aspm_policy | length > 0
+
+- name: Install the watchdog script
+  ansible.builtin.template:
+    src: nic-watchdog.sh.j2
+    dest: /usr/local/sbin/nic-watchdog
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the Telegram settings
+  ansible.builtin.template:
+    src: nic-watchdog.env.j2
+    dest: /etc/nic-watchdog.env
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Install the watchdog units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - nic-watchdog.service
+    - nic-watchdog.timer
+
+- name: Enable and start the watchdog timer
+  ansible.builtin.systemd_service:
+    name: nic-watchdog.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode or _sys_nic_watchdog_timer.status.LoadState != 'not-found'

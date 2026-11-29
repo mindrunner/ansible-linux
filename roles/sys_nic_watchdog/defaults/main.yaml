@@ -1,0 +1,8 @@
+---
+sys_nic_watchdog_gateway_fail_limit: 3
+sys_nic_watchdog_aspm_policy: performance
+sys_nic_watchdog_boot_entries: []
+sys_nic_watchdog_boot_entries_dir: /boot/loader/entries
+sys_nic_watchdog_telegram_bot_token: ""
+sys_nic_watchdog_telegram_chat_id: ""
+sys_nic_watchdog_telegram_thread_id: ""

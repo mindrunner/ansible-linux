@@ -1,0 +1,110 @@
+#!/bin/bash
+# Managed by Ansible, do not edit.
+#
+# Brings the NIC back after it dropped off the PCIe bus. Run every minute by
+# nic-watchdog.timer. Triggers a reset when
+#   - the interface is gone,
+#   - the kernel logged "PCIe link lost" for the device since the last reset,
+#   - or the default gateway did not answer for {{ sys_nic_watchdog_gateway_fail_limit }} checks in a row.
+# A reset removes the PCI device and rescans the bus.
+set -u
+
+DEV="{{ sys_nic_watchdog_pci_address }}"
+IFACE="{{ sys_nic_watchdog_interface }}"
+GW_FAIL_LIMIT={{ sys_nic_watchdog_gateway_fail_limit }}
+ASPM_POLICY="{{ sys_nic_watchdog_aspm_policy }}"
+STATE=/run/nic-watchdog
+# TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID and TELEGRAM_THREAD_ID come from
+# /etc/nic-watchdog.env through the unit's EnvironmentFile.
+
+# Message on stdin. The token goes to curl through its config on stdin, so it
+# never shows up in the process list.
+notify() {
+    local args=(-sS --fail-with-body --max-time 30
+        --data-urlencode "chat_id=$TELEGRAM_CHAT_ID"
+        --data-urlencode "text@-")
+    [ -n "${TELEGRAM_THREAD_ID:-}" ] && args+=(--data-urlencode "message_thread_id=$TELEGRAM_THREAD_ID")
+    curl "${args[@]}" -K <(printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$TELEGRAM_BOT_TOKEN") >/dev/null
+}
+
+if [ "${1:-}" = "--test-notify" ]; then
+    echo "$(hostname): test message from nic-watchdog, no reset." | notify
+    exit $?
+fi
+
+mkdir -p "$STATE"
+last_reset=$(cat "$STATE/last-reset" 2>/dev/null || true)
+gw_fails=$(cat "$STATE/gateway-fails" 2>/dev/null || echo 0)
+
+# Only kernel messages after the last reset count, and never ones from before
+# this script was installed (a rollout must not act on a link loss that was
+# already fixed by hand). -b limits the search to the current boot.
+link_lost_logged() {
+    local since
+    since=$(stat -c %Y "$0")
+    [ -n "$last_reset" ] && [ "$last_reset" -gt "$since" ] && since=$last_reset
+    journalctl -k -b -q --no-pager -o cat --since "@$since" \
+        | grep -F "$DEV" | grep -q -F "PCIe link lost"
+}
+
+gateway_ok() {
+    local gw
+    gw=$(ip -4 route show default dev "$IFACE" 2>/dev/null | awk '{print $3; exit}')
+    [ -n "$gw" ] && ping -q -c 3 -W 2 -I "$IFACE" "$gw" >/dev/null 2>&1
+}
+
+reason=""
+if [ ! -e "/sys/class/net/$IFACE" ]; then
+    reason="interface $IFACE missing"
+elif link_lost_logged; then
+    reason="kernel logged PCIe link lost for $DEV"
+elif gateway_ok; then
+    [ "$gw_fails" -ne 0 ] && echo "gateway reachable again after $gw_fails failed checks"
+    echo 0 >"$STATE/gateway-fails"
+    exit 0
+else
+    gw_fails=$((gw_fails + 1))
+    echo "$gw_fails" >"$STATE/gateway-fails"
+    echo "gateway not reachable via $IFACE ($gw_fails/$GW_FAIL_LIMIT)"
+    [ "$gw_fails" -lt "$GW_FAIL_LIMIT" ] && exit 0
+    reason="gateway not reachable for $gw_fails checks"
+fi
+
+# Record the start, so a link loss during the reset itself triggers the next
+# run again.
+date +%s >"$STATE/last-reset"
+echo 0 >"$STATE/gateway-fails"
+echo "resetting $DEV ($IFACE): $reason"
+
+[ -n "$ASPM_POLICY" ] && echo "$ASPM_POLICY" >/sys/module/pcie_aspm/parameters/policy
+[ -e "/sys/bus/pci/devices/$DEV" ] && echo 1 >"/sys/bus/pci/devices/$DEV/remove"
+sleep 2
+echo 1 >/sys/bus/pci/rescan
+
+ok=""
+for _ in $(seq 60); do
+    if [ "$(cat "/sys/class/net/$IFACE/carrier" 2>/dev/null)" = 1 ] && gateway_ok; then
+        ok=1
+        break
+    fi
+    sleep 1
+done
+
+if [ -z "$ok" ]; then
+    echo "reset of $DEV did not bring the network back, next run tries again"
+    exit 1
+fi
+echo "network is back on $IFACE"
+
+# netconsole binds to the interface at load time and does not follow a new
+# netdev; reload it if it runs (mindrunner.linux.sys_netconsole).
+systemctl try-restart netconsole.service
+
+if [ -n "${TELEGRAM_BOT_TOKEN:-}" ]; then
+    msg="$(hostname): NIC $IFACE ($DEV) re-attached. Reason: $reason."
+    for _ in 1 2 3 4 5; do
+        echo "$msg" | notify && break
+        sleep 10
+    done
+fi
+exit 0
