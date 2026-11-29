@@ -1,0 +1,36 @@
+---
+- name: Create the drop-in directory of the system manager
+  ansible.builtin.file:
+    path: /etc/systemd/system.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Set the reboot watchdog timeout
+  ansible.builtin.template:
+    src: reboot-watchdog.conf.j2
+    dest: /etc/systemd/system.conf.d/reboot-watchdog.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload the system manager
+
+- name: Apply the setting now
+  ansible.builtin.meta: flush_handlers
+
+# The systemd modules only read unit properties, not the manager's own.
+- name: Read the active reboot watchdog timeout
+  ansible.builtin.command: systemctl show -p RebootWatchdogUSec --value  # noqa: command-instead-of-module
+  register: _sys_reboot_watchdog_active
+  changed_when: false
+  check_mode: false
+
+# In check mode the file is not written, so the old value is still active.
+- name: Check that systemd uses the timeout
+  ansible.builtin.assert:
+    that:
+      - _sys_reboot_watchdog_active.stdout == sys_reboot_watchdog_sec
+    fail_msg: "systemd reports RebootWatchdogUSec={{ _sys_reboot_watchdog_active.stdout }}, expected {{ sys_reboot_watchdog_sec }}"
+    quiet: true
+  when: not ansible_check_mode
