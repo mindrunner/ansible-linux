@@ -1,0 +1,73 @@
+---
+argument_specs:
+  main:
+    short_description: Installs smartd and sets its checks, temperature limits and self-tests
+    options:
+      sys_smartd_email:
+        type: str
+        default: ""
+        description: >-
+          Address smartd mails a warning to (directive -m). The host needs a
+          working mail command for it. Empty writes no -m, and smartd only logs.
+      sys_smartd_devices:
+        type: str
+        default: DEVICESCAN
+        description: >-
+          Device field of the main line in /etc/smartd.conf. DEVICESCAN
+          monitors every disk smartd finds, except the ones in
+          sys_smartd_device_overrides.
+      sys_smartd_all_attributes:
+        type: bool
+        default: true
+        description: Monitor all SMART attributes and the health status (directive -a).
+      sys_smartd_auto_offline:
+        type: bool
+        default: true
+        description: Turn on automatic offline data collection (directive -o on).
+      sys_smartd_auto_save:
+        type: bool
+        default: true
+        description: Turn on attribute autosave (directive -S on).
+      sys_smartd_standby_skip:
+        type: bool
+        default: true
+        description: >-
+          Skip the check of a disk in sleep or standby mode, so smartd does
+          not spin it up, and do not log the skipped checks (directive -n
+          standby,q).
+      sys_smartd_temp_diff:
+        type: int
+        default: 4
+        description: >-
+          smartd reports a temperature change of at least this many degrees
+          Celsius (first value of directive -W).
+      sys_smartd_temp_warn:
+        type: int
+        default: 45
+        description: >-
+          Temperature in degrees Celsius at which smartd logs a message with
+          level LOG_INFO (second value of -W).
+      sys_smartd_temp_crit:
+        type: int
+        default: 50
+        description: >-
+          Temperature in degrees Celsius at which smartd logs a message with
+          level LOG_CRIT and, with sys_smartd_email set, sends a mail (third
+          value of -W).
+      sys_smartd_schedule:
+        type: str
+        default: S/../.././02|L/../../6/03
+        description: >-
+          Self-test schedule as a regular expression of directive -s. The
+          default runs a short test every day at 02:00 and a long test every
+          Saturday at 03:00.
+      sys_smartd_device_overrides:
+        type: list
+        elements: dict
+        default: []
+        description: >-
+          Disks with their own temperature limits, for example an NVMe drive
+          that runs hotter than the hard disks. Each entry has device,
+          temp_warn and temp_crit, and optionally temp_diff (default
+          sys_smartd_temp_diff). They get their own lines in front of the
+          main line, which DEVICESCAN then skips.

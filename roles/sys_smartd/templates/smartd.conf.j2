@@ -1,0 +1,21 @@
+# Managed by Ansible, do not edit.
+# See man smartd.conf for options
+
+{% macro directives(temp_diff, temp_warn, temp_crit) -%}
+{% if sys_smartd_all_attributes %}-a {% endif %}\
+{% if sys_smartd_auto_offline %}-o on {% endif %}\
+{% if sys_smartd_auto_save %}-S on {% endif %}\
+{% if sys_smartd_standby_skip %}-n standby,q {% endif %}\
+-W {{ temp_diff }},{{ temp_warn }},{{ temp_crit }} \
+-s ({{ sys_smartd_schedule }}){% if sys_smartd_email %} \
+-m {{ sys_smartd_email }}{% endif %}
+{%- endmacro %}
+{# Device lines must come before DEVICESCAN, which then skips those devices #}
+{% for override in sys_smartd_device_overrides %}
+{{ override.device }} \
+{{ directives(override.temp_diff | default(sys_smartd_temp_diff),
+              override.temp_warn, override.temp_crit) }}
+
+{% endfor %}
+{{ sys_smartd_devices }} \
+{{ directives(sys_smartd_temp_diff, sys_smartd_temp_warn, sys_smartd_temp_crit) }}
