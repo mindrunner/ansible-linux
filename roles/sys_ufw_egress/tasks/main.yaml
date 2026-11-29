@@ -1,0 +1,31 @@
+---
+- name: Check the rule set
+  ansible.builtin.assert:
+    that:
+      - sys_ufw_egress_name is match('^[a-z0-9-]+$')
+      - sys_ufw_egress_rules | length > 0
+    fail_msg: sys_ufw_egress_name takes lower case letters, digits and dashes, and sys_ufw_egress_rules needs at least one rule.
+    quiet: true
+
+- name: Install the egress script
+  ansible.builtin.copy:
+    src: ufw-egress.sh
+    dest: /usr/local/sbin/ufw-egress.sh
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the egress rules of {{ sys_ufw_egress_name }}
+  ansible.builtin.template:
+    src: egress.rules.j2
+    dest: "/etc/ufw/egress-{{ sys_ufw_egress_name }}.rules"
+    owner: root
+    group: root
+    mode: "0644"
+
+# The script compares the rules with the last applied ones and with what ufw
+# has, so it reports "unchanged" when there is nothing to do.
+- name: Apply the egress rules of {{ sys_ufw_egress_name }}
+  ansible.builtin.command: /usr/local/sbin/ufw-egress.sh {{ sys_ufw_egress_name }}
+  register: _sys_ufw_egress_run
+  changed_when: _sys_ufw_egress_run.stdout != "unchanged"
