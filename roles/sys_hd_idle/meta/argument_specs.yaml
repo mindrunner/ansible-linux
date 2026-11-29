@@ -1,0 +1,24 @@
+---
+argument_specs:
+  main:
+    short_description: Spins down idle hard disks with hd-idle
+    options:
+      sys_hd_idle_timeout:
+        type: int
+        default: 3600
+        description:
+          - Seconds without access after which hd-idle spins a disk down.
+          - Disks of one array spin up together on any access, so a short timeout trades standby time against start and stop cycles and spin-up waits.
+      sys_hd_idle_log:
+        type: str
+        default: /var/log/hd-idle.log
+        description:
+          - File hd-idle writes a line to after a disk spun up. Keep it on a disk that is not spun down, or the log itself wakes the disks.
+          - Empty writes no log.
+      sys_hd_idle_window_timers:
+        type: dict
+        default: {}
+        description:
+          - 'Timers that touch the disks, moved into one time window, as a dict of unit name and C(OnCalendar=) value, such as C(fstrim.timer: "*-*-* 03:30").'
+          - The role writes a drop-in for each timer that replaces its C(OnCalendar=) and sets C(RandomizedDelaySec=0).
+          - The disks then wake once in that window and not at random times.

@@ -1,0 +1,4 @@
+# Managed by Ansible, do not edit.
+# Read by hd-idle.service as EnvironmentFile. See hd-idle(8).
+START_HD_IDLE=true
+HD_IDLE_OPTS="-i {{ sys_hd_idle_timeout }}{% if sys_hd_idle_log %} -l {{ sys_hd_idle_log }}{% endif %}"
