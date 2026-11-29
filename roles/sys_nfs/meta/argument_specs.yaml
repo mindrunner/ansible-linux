@@ -1,0 +1,15 @@
+---
+argument_specs:
+  main:
+    short_description: Runs an NFS server and writes /etc/exports
+    options:
+      sys_nfs_exports:
+        type: list
+        elements: dict
+        default: []
+        description: >-
+          Exported directories, each with path and clients. Each client has
+          host (an address, a network or a hostname, see exports(5)) and
+          options, a list of export options such as rw and no_subtree_check.
+          The role writes one line per client. With the default, an empty
+          list, the server runs with no exports.
