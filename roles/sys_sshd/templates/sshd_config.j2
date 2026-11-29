@@ -1,0 +1,50 @@
+# Managed by Ansible, do not edit.
+
+Port {{ sys_sshd_port }}
+AddressFamily {{ sys_sshd_address_family }}
+
+HostKey /etc/ssh/ssh_host_ed25519_key
+HostKey /etc/ssh/ssh_host_rsa_key
+HostKey /etc/ssh/ssh_host_ecdsa_key
+
+SyslogFacility AUTH
+LogLevel {{ sys_sshd_log_level }}
+
+# Authentication
+LoginGraceTime {{ sys_sshd_login_grace_time }}
+PermitRootLogin {{ sys_sshd_permit_root_login }}
+StrictModes yes
+MaxAuthTries 6
+MaxSessions 10
+MaxStartups {{ sys_sshd_max_startups }}
+
+PubkeyAuthentication {{ 'yes' if sys_sshd_pubkey_authentication else 'no' }}
+AuthorizedKeysFile .ssh/authorized_keys
+
+PasswordAuthentication {{ 'yes' if sys_sshd_password_authentication else 'no' }}
+PermitEmptyPasswords no
+KbdInteractiveAuthentication {{ 'yes' if sys_sshd_kbd_interactive_authentication else 'no' }}
+PermitUserEnvironment {{ 'yes' if sys_sshd_permit_user_environment else 'no' }}
+
+UsePAM {{ 'yes' if sys_sshd_use_pam else 'no' }}
+
+{% if sys_sshd_allow_users | length > 0 %}
+AllowUsers {{ sys_sshd_allow_users | join(' ') }}
+{% endif %}
+
+# Forwarding
+AllowAgentForwarding {{ 'yes' if sys_sshd_allow_agent_forwarding else 'no' }}
+AllowTcpForwarding {{ 'yes' if sys_sshd_allow_tcp_forwarding else 'no' }}
+GatewayPorts {{ 'yes' if sys_sshd_gateway_ports else 'no' }}
+X11Forwarding {{ 'yes' if sys_sshd_x11_forwarding else 'no' }}
+PrintMotd {{ 'yes' if sys_sshd_print_motd else 'no' }}
+
+{% if sys_sshd_client_alive_interval > 0 %}
+ClientAliveInterval {{ sys_sshd_client_alive_interval }}
+ClientAliveCountMax {{ sys_sshd_client_alive_count_max }}
+{% endif %}
+
+AcceptEnv LANG LC_*
+
+{# Arch Linux ships the sftp server under /usr/lib/ssh, Debian and Ubuntu under /usr/lib/openssh. #}
+Subsystem sftp {{ _sys_sshd_sftp_server }}
