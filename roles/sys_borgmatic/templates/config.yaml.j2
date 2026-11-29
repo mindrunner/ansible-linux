@@ -1,0 +1,98 @@
+# Managed by Ansible, do not edit.
+# borgmatic config "{{ item.name }}" for {{ inventory_hostname }}
+
+source_directories:
+{% for d in item.source_directories %}
+  - {{ d }}
+{% endfor %}
+
+repositories:
+{% for r in item.repositories %}
+  - path: "{{ r.path }}"
+    label: {{ r.label }}
+{% endfor %}
+
+one_file_system: true
+exclude_caches: true
+exclude_nodump: true
+{% if sys_borgmatic_exclude_if_present %}
+exclude_if_present:
+{% for f in sys_borgmatic_exclude_if_present %}
+  - {{ f }}
+{% endfor %}
+{% endif %}
+{% if item.exclude_patterns is defined and item.exclude_patterns %}
+exclude_patterns:
+{% for p in item.exclude_patterns %}
+  - "{{ p }}"
+{% endfor %}
+{% endif %}
+{% if item.exclude_from is defined and item.exclude_from %}
+exclude_from:
+{% for f in item.exclude_from %}
+  - {{ f }}
+{% endfor %}
+{% endif %}
+
+compression: {{ sys_borgmatic_compression }}
+# borgmatic derives match_archives from this format, so prune and check see
+# only the archives that carry it.
+archive_name_format: "{{ item.archive_name_format }}"
+ssh_command: "ssh -i {{ sys_borgmatic_ssh_key }} -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
+
+encryption_passphrase: "{{ item.passphrase | default(sys_borgmatic_passphrase) }}"
+{% if item.relocated_repo_access_is_ok | default(false) %}
+# A repository of this config moved to a new path; borg would otherwise
+# refuse the unattended run ("previously located at ...").
+relocated_repo_access_is_ok: true
+{% endif %}
+
+keep_daily: {{ item.keep_daily | default(sys_borgmatic_keep_daily) }}
+keep_weekly: {{ item.keep_weekly | default(sys_borgmatic_keep_weekly) }}
+keep_monthly: {{ item.keep_monthly | default(sys_borgmatic_keep_monthly) }}
+keep_yearly: {{ item.keep_yearly | default(sys_borgmatic_keep_yearly) }}
+
+checks:
+{% for c in sys_borgmatic_checks %}
+  - name: {{ c.name }}
+    frequency: {{ c.frequency }}
+{% if c.name == 'repository' and sys_borgmatic_check_max_duration %}
+    max_duration: {{ sys_borgmatic_check_max_duration }}
+{% endif %}
+{% endfor %}
+{% if sys_borgmatic_check_archives_last %}
+check_last: {{ sys_borgmatic_check_archives_last }}
+{% endif %}
+{% if item.before_create_command is defined %}
+
+# Run before the backup of this config (sync-then-backup ordering)
+commands:
+  - before: action
+    when:
+      - create
+    run:
+      - "{{ item.before_create_command }}"
+{% endif %}
+{% if item.mariadb_all | default(false) %}
+
+# Dump all MariaDB databases before the backup (credentials via /root/.my.cnf)
+mariadb_databases:
+  - name: all
+{% endif %}
+{% if item.tolerate_file_errors | default(false) %}
+
+# Full-filesystem backup: a single unreadable file / broken mountpoint
+# (borg BackupOSError, exit 104) is a warning, not a whole-run failure.
+borg_exit_codes:
+  - code: 104
+    treat_as: warning
+{% endif %}
+{% if item.healthchecks_url | default('') %}
+
+healthchecks:
+  ping_url: "{{ item.healthchecks_url }}"
+  states:
+    - start
+    - finish
+    - fail
+{% endif %}

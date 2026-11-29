@@ -1,0 +1,62 @@
+---
+sys_borgmatic_configs: []
+sys_borgmatic_passphrase: ""
+sys_borgmatic_bin: /usr/bin/borgmatic
+sys_borgmatic_ssh_key: /root/.ssh/id_borg
+
+# Tightening the retention deletes archives on the next prune.
+sys_borgmatic_keep_daily: 14
+sys_borgmatic_keep_weekly: 8
+sys_borgmatic_keep_monthly: 6
+sys_borgmatic_keep_yearly: 1
+sys_borgmatic_compression: auto,zstd,3
+sys_borgmatic_exclude_if_present:
+  - .nobackup
+
+sys_borgmatic_checks:
+  - name: repository
+    frequency: 1 month
+  - name: archives
+    frequency: 1 month
+sys_borgmatic_check_max_duration: 14400
+sys_borgmatic_check_archives_last: 0
+
+sys_borgmatic_oncalendar: "*-*-* 02:30:00"
+sys_borgmatic_randomized_delay: 1h
+sys_borgmatic_repositories_ready: true
+sys_borgmatic_success_metric_path: ""
+
+sys_borgmatic_coolify_export_enabled: false
+sys_borgmatic_coolify_export_staging_dir: /var/lib/borgmatic/coolify-exports
+sys_borgmatic_coolify_export_lock_file: /run/lock/borgmatic-coolify-export.lock
+sys_borgmatic_coolify_recovery_paths: []
+sys_borgmatic_coolify_exports: []
+sys_borgmatic_coolify_pg_exports: []
+
+sys_borgmatic_datacheck_enabled: false
+sys_borgmatic_datacheck_oncalendar: "*-*-15 13:00:00"
+sys_borgmatic_datacheck_randomized_delay: 2h
+sys_borgmatic_datacheck_fast_label: local
+sys_borgmatic_datacheck_healthchecks_url: ""
+sys_borgmatic_check_at_home_only: false
+sys_borgmatic_home_subnet_regex: ""
+
+sys_borgmatic_check_oncalendar: "*-*-08 12:00:00"
+sys_borgmatic_check_randomized_delay: 1h
+sys_borgmatic_check_healthchecks_url: ""
+sys_borgmatic_metered_check: false
+sys_borgmatic_ac_power_check: false
+
+sys_borgmatic_email: ""
+sys_borgmatic_email_from: ""
+
+sys_borgmatic_serve: false
+sys_borgmatic_serve_user: borg
+sys_borgmatic_serve_home: /srv/borg
+sys_borgmatic_serve_repo_root: /srv/borg/repos
+sys_borgmatic_serve_clients: []
+sys_borgmatic_serve_nvme_repo_root: ""
+sys_borgmatic_serve_nvme_clients: []
+sys_borgmatic_serve_require_mount: ""
+sys_borgmatic_serve_check_oncalendar: "Sun *-*-* 06:00:00"
+sys_borgmatic_serve_check_healthchecks_url: ""

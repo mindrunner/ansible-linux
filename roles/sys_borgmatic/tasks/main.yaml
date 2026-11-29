@@ -1,0 +1,13 @@
+---
+- name: Install borg and borgmatic
+  ansible.builtin.include_tasks: install.yaml
+
+- name: Write the borgmatic configurations
+  ansible.builtin.include_tasks: config.yaml
+
+- name: Install the services and timers
+  ansible.builtin.include_tasks: service.yaml
+
+- name: Host the repositories of other hosts
+  ansible.builtin.include_tasks: serve.yaml
+  when: sys_borgmatic_serve

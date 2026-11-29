@@ -1,0 +1,32 @@
+---
+# A borgmatic outside /usr/bin, for example in a virtualenv because the
+# distribution's package is too old, is installed by other means.
+- name: Install borg and borgmatic
+  ansible.builtin.package:
+    name: >-
+      {{ ['borg', 'borgmatic'] if ansible_facts['os_family'] == 'Archlinux'
+         else ['borgbackup'] + ([] if sys_borgmatic_bin != '/usr/bin/borgmatic' else ['borgmatic']) }}
+    state: present
+
+- name: Create the borg SSH key
+  ansible.builtin.command:
+    cmd: ssh-keygen -t ed25519 -N "" -C "borg-{{ inventory_hostname }}" -f {{ sys_borgmatic_ssh_key }}
+    creates: "{{ sys_borgmatic_ssh_key }}"
+
+- name: Check for the public key
+  ansible.builtin.stat:
+    path: "{{ sys_borgmatic_ssh_key }}.pub"
+  register: _sys_borgmatic_pubkey_stat
+
+# Check mode creates no key on a new host, so there is nothing to read.
+- name: Read the public key
+  ansible.builtin.slurp:
+    src: "{{ sys_borgmatic_ssh_key }}.pub"
+  register: _sys_borgmatic_pubkey_slurp
+  when: _sys_borgmatic_pubkey_stat.stat.exists
+
+# The serve host reads this fact of its clients in the same run.
+- name: Keep the public key as a fact
+  ansible.builtin.set_fact:
+    _sys_borgmatic_ssh_pubkey: "{{ _sys_borgmatic_pubkey_slurp.content | b64decode | trim }}"
+  when: _sys_borgmatic_pubkey_stat.stat.exists

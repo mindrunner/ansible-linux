@@ -1,0 +1,15 @@
+#!/bin/bash
+# Managed by Ansible, do not edit.
+# Exit 0 = proceed (on AC, or no battery present); exit 1 = on battery (skip).
+for ps in /sys/class/power_supply/*; do
+  [ "$(cat "$ps/type" 2>/dev/null)" = "Mains" ] || continue
+  if [ "$(cat "$ps/online" 2>/dev/null)" = "1" ]; then
+    exit 0                      # an AC adapter is plugged in -> proceed
+  fi
+  mains_present=1
+done
+if [ "${mains_present:-0}" = "1" ]; then
+  echo "borgmatic-ac-check: running on battery, skipping"
+  exit 1
+fi
+exit 0                          # no Mains adapter at all (desktop) -> proceed

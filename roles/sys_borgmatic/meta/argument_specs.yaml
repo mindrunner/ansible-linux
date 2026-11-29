@@ -1,0 +1,303 @@
+---
+argument_specs:
+  main:
+    short_description: Backs up with borgmatic on systemd timers and can host the repositories of other hosts
+    options:
+      sys_borgmatic_configs:
+        type: list
+        elements: dict
+        default: []
+        description:
+          - >-
+            Backup configurations. Each entry becomes
+            /etc/borgmatic.d/<name>.yaml. With the default, an empty list, the
+            role installs borg and borgmatic and the SSH key but no
+            configuration, service or timer.
+          - >-
+            Keys of an entry. Required are name, archive_name_format (for
+            example "{hostname}-{now}"), source_directories (list) and
+            repositories (list of dicts with path and label).
+          - >-
+            Optional: exclude_patterns and exclude_from (lists), passphrase
+            (instead of sys_borgmatic_passphrase), keep_daily, keep_weekly,
+            keep_monthly and keep_yearly (instead of the sys_borgmatic_keep_
+            values), before_create_command (runs before each create of this
+            configuration), mariadb_all (true dumps all MariaDB databases,
+            credentials from /root/.my.cnf), tolerate_file_errors (true turns
+            borg exit code 104, an unreadable file, into a warning),
+            relocated_repo_access_is_ok (true after a repository moved) and
+            healthchecks_url (pinged at start, finish and fail).
+      sys_borgmatic_passphrase:
+        type: str
+        default: ""
+        no_log: true
+        description: >-
+          Repository passphrase for every configuration without its own
+          passphrase. The role fails if a configuration ends up without one.
+          Keep it in a vault.
+      sys_borgmatic_bin:
+        type: path
+        default: /usr/bin/borgmatic
+        description: >-
+          Path of the borgmatic executable in the units and scripts. Any other
+          path means borgmatic is installed by other means, for example in a
+          virtualenv, and the role installs only borg on Debian and Ubuntu.
+      sys_borgmatic_ssh_key:
+        type: path
+        default: /root/.ssh/id_borg
+        description: >-
+          Private key for all borg SSH traffic. The role creates an ed25519
+          key there if none exists. Its public key has to be authorized on the
+          remote repositories, which a serve host of this role does for its
+          clients.
+      sys_borgmatic_keep_daily:
+        type: int
+        default: 14
+        description: Daily archives that prune keeps.
+      sys_borgmatic_keep_weekly:
+        type: int
+        default: 8
+        description: Weekly archives that prune keeps.
+      sys_borgmatic_keep_monthly:
+        type: int
+        default: 6
+        description: Monthly archives that prune keeps.
+      sys_borgmatic_keep_yearly:
+        type: int
+        default: 1
+        description: Yearly archives that prune keeps.
+      sys_borgmatic_compression:
+        type: str
+        default: auto,zstd,3
+        description: borg compression of every configuration.
+      sys_borgmatic_exclude_if_present:
+        type: list
+        elements: str
+        default:
+          - .nobackup
+        description: >-
+          File names that exclude the directory they are in from the backup.
+          Empty writes no exclude_if_present.
+      sys_borgmatic_checks:
+        type: list
+        elements: dict
+        default:
+          - name: repository
+            frequency: 1 month
+          - name: archives
+            frequency: 1 month
+        description: >-
+          Consistency checks written to every configuration, each with name
+          and frequency. The daily backup runs no check: borgmatic-check.timer
+          runs the repository and archives checks with --force, and
+          borgmatic-datacheck.timer the data check.
+      sys_borgmatic_check_max_duration:
+        type: int
+        default: 14400
+        description: >-
+          max_duration of the repository check: seconds before borgmatic
+          interrupts it, which splits a long check over several runs. 0
+          writes no limit.
+      sys_borgmatic_check_archives_last:
+        type: int
+        default: 0
+        description: Number of most recent archives the archives check reads. 0 checks all.
+      sys_borgmatic_oncalendar:
+        type: str
+        default: "*-*-* 02:30:00"
+        description: OnCalendar of borgmatic.timer, the backup.
+      sys_borgmatic_randomized_delay:
+        type: str
+        default: 1h
+        description: RandomizedDelaySec of borgmatic.timer.
+      sys_borgmatic_repositories_ready:
+        type: bool
+        default: true
+        description: >-
+          false keeps borgmatic.timer and borgmatic-check.timer stopped and
+          disabled, for a new host whose repositories are not authorized or
+          initialized yet.
+      sys_borgmatic_success_metric_path:
+        type: str
+        default: ""
+        description: >-
+          Absolute path of a .prom file. After every successful backup the
+          service writes borgmatic_backup_last_success_unixtime there, for a
+          textfile collector. Empty writes no metric.
+      sys_borgmatic_coolify_export_enabled:
+        type: bool
+        default: false
+        description: >-
+          Installs /usr/local/lib/borgmatic-coolify-redis-export, a hook for
+          before_create_command that stages Coolify recovery files, Redis or
+          Dragonfly RDB exports and PostgreSQL dumps of Docker containers in
+          sys_borgmatic_coolify_export_staging_dir/current. It copies no
+          database data directory.
+      sys_borgmatic_coolify_export_staging_dir:
+        type: path
+        default: /var/lib/borgmatic/coolify-exports
+        description: Root-only directory the export hook stages into.
+      sys_borgmatic_coolify_export_lock_file:
+        type: path
+        default: /run/lock/borgmatic-coolify-export.lock
+        description: Lock file that keeps two export runs apart.
+      sys_borgmatic_coolify_recovery_paths:
+        type: list
+        elements: dict
+        default: []
+        description: >-
+          Files and directories the hook copies, each with name (file name in
+          the staging directory), path and optionally required (true fails the
+          hook when the path is missing).
+      sys_borgmatic_coolify_exports:
+        type: list
+        elements: dict
+        default: []
+        description: >-
+          Redis or Dragonfly exports, each with name, container,
+          password_env (the variable inside the container that holds the
+          password) and engine (redis or dragonfly). An optional
+          vault_password is only checked to be non-empty, without logging; the
+          hook reads the password inside the container.
+      sys_borgmatic_coolify_pg_exports:
+        type: list
+        elements: dict
+        default: []
+        description: >-
+          PostgreSQL containers, each with name and container. The hook runs
+          pg_dumpall in the container as its POSTGRES_USER and keeps the dump
+          only when it is complete.
+      sys_borgmatic_datacheck_enabled:
+        type: bool
+        default: false
+        description: >-
+          Installs borgmatic-datacheck.timer, a full data verification (borg
+          check --verify-data) of the repositories with the label
+          sys_borgmatic_datacheck_fast_label. It reads and decrypts every
+          chunk, so it belongs to a repository on the same host or LAN. false
+          removes the timer and its files.
+      sys_borgmatic_datacheck_oncalendar:
+        type: str
+        default: "*-*-15 13:00:00"
+        description: OnCalendar of borgmatic-datacheck.timer.
+      sys_borgmatic_datacheck_randomized_delay:
+        type: str
+        default: 2h
+        description: RandomizedDelaySec of borgmatic-datacheck.timer.
+      sys_borgmatic_datacheck_fast_label:
+        type: str
+        default: local
+        description: Repository label the data verification runs against.
+      sys_borgmatic_datacheck_healthchecks_url:
+        type: str
+        default: ""
+        description: Healthchecks URL the data verification pings. Empty pings nothing.
+      sys_borgmatic_check_at_home_only:
+        type: bool
+        default: false
+        description: >-
+          Runs the data verification only while an IPv4 address of the host
+          matches sys_borgmatic_home_subnet_regex.
+      sys_borgmatic_home_subnet_regex:
+        type: str
+        default: ""
+        description: >-
+          Extended regular expression for the output of ip -4 addr show, for
+          example '192\.168\.1\.'. Required with
+          sys_borgmatic_check_at_home_only.
+      sys_borgmatic_check_oncalendar:
+        type: str
+        default: "*-*-08 12:00:00"
+        description: OnCalendar of borgmatic-check.timer, the monthly forced repository and archives check.
+      sys_borgmatic_check_randomized_delay:
+        type: str
+        default: 1h
+        description: RandomizedDelaySec of borgmatic-check.timer.
+      sys_borgmatic_check_healthchecks_url:
+        type: str
+        default: ""
+        description: Healthchecks URL the forced check pings. Empty pings nothing.
+      sys_borgmatic_metered_check:
+        type: bool
+        default: false
+        description: >-
+          Skips the backup, the forced check and the data verification while
+          NetworkManager reports the interface of the default route as
+          metered.
+      sys_borgmatic_ac_power_check:
+        type: bool
+        default: false
+        description: Skips the backup and the forced check while the host runs on battery.
+      sys_borgmatic_email:
+        type: str
+        default: ""
+        description: >-
+          Address that gets a mail with the status and the journal of a failed
+          backup or check unit, sent with msmtp. Empty sends no mail.
+      sys_borgmatic_email_from:
+        type: str
+        default: ""
+        description: >-
+          From header of these mails. The script sets the shell variable host
+          to the short hostname, so ${host} in the value becomes that name.
+          Empty writes no From header.
+      sys_borgmatic_serve:
+        type: bool
+        default: false
+        description: >-
+          Makes this host a repository host for sys_borgmatic_serve_clients:
+          a borg user, one directory per client and a forced borg serve
+          command per client key, restricted to that directory.
+      sys_borgmatic_serve_user:
+        type: str
+        default: borg
+        description: System user that owns the hosted repositories.
+      sys_borgmatic_serve_home:
+        type: path
+        default: /srv/borg
+        description: Home directory of the borg user.
+      sys_borgmatic_serve_repo_root:
+        type: path
+        default: /srv/borg/repos
+        description: Directory with one repository directory per client.
+      sys_borgmatic_serve_clients:
+        type: list
+        elements: str
+        default: []
+        description: >-
+          Inventory hostnames that may push repositories here. Their public
+          keys come from the same run, so a run that leaves a client out does
+          not change that client's key.
+      sys_borgmatic_serve_nvme_repo_root:
+        type: str
+        default: ""
+        description: >-
+          Absolute path of a second repository root, for example on an NVMe
+          drive, so that clients with frequent backups do not keep the hard
+          disks of the main root awake.
+      sys_borgmatic_serve_nvme_clients:
+        type: list
+        elements: str
+        default: []
+        description: >-
+          Clients from sys_borgmatic_serve_clients whose repositories live
+          under sys_borgmatic_serve_nvme_repo_root. They address them by
+          absolute path.
+      sys_borgmatic_serve_require_mount:
+        type: str
+        default: ""
+        description: >-
+          Path that has to be a mount point before the role creates
+          repository directories, so that they never land on the root file
+          system when the data disk is missing. Empty checks nothing.
+      sys_borgmatic_serve_check_oncalendar:
+        type: str
+        default: "Sun *-*-* 06:00:00"
+        description: >-
+          OnCalendar of borg-hosted-check.timer, the weekly borg check
+          --repository-only of the hosted client repositories. It needs no
+          passphrase.
+      sys_borgmatic_serve_check_healthchecks_url:
+        type: str
+        default: ""
+        description: Healthchecks URL the hosted check pings. Empty pings nothing.

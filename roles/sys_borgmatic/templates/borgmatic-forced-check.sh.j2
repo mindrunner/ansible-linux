@@ -1,0 +1,23 @@
+#!/bin/bash
+# Managed by Ansible, do not edit.
+# Monthly forced repository+archives check with its own healthcheck ping —
+# independent proof that the check machinery still runs.
+set -uo pipefail
+
+{% if sys_borgmatic_check_healthchecks_url %}
+HC="{{ sys_borgmatic_check_healthchecks_url }}"
+curl -fsS -m 10 --retry 3 -o /dev/null "$HC/start" || true
+{% endif %}
+
+if {{ sys_borgmatic_bin }} check --force --only repository --only archives; then
+{% if sys_borgmatic_check_healthchecks_url %}
+  curl -fsS -m 10 --retry 3 -o /dev/null "$HC" || true
+{% endif %}
+  exit 0
+else
+  rc=$?
+{% if sys_borgmatic_check_healthchecks_url %}
+  curl -fsS -m 10 --retry 3 -o /dev/null "$HC/fail" || true
+{% endif %}
+  exit $rc
+fi

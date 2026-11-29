@@ -1,0 +1,7 @@
+# Managed by Ansible, do not edit.
+[Unit]
+Description=Email borgmatic failure report for %i
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/borgmatic-status-email %i

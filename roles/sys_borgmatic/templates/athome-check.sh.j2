@@ -1,0 +1,8 @@
+#!/bin/bash
+# Managed by Ansible, do not edit.
+# Exit 0 only when connected to the home network (checks are bandwidth-heavy).
+if ip -4 addr show | grep -qE '{{ sys_borgmatic_home_subnet_regex }}'; then
+  exit 0
+fi
+echo "borgmatic-athome-check: not on home network, skipping"
+exit 1

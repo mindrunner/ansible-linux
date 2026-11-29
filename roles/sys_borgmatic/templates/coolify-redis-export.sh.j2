@@ -1,0 +1,166 @@
+#!/bin/bash
+# Managed by Ansible, do not edit.
+# Never add credentials to this file.
+# Stages Coolify recovery files, Redis/Dragonfly RDB exports and PostgreSQL
+# logical dumps into one real directory that borgmatic then archives.
+set -euo pipefail
+umask 077
+
+staging_dir="{{ sys_borgmatic_coolify_export_staging_dir }}"
+lock_file="{{ sys_borgmatic_coolify_export_lock_file }}"
+
+fail() {
+  echo "Coolify export failed: $1" >&2
+  exit 1
+}
+
+mkdir -p "$staging_dir"
+exec 9>"$lock_file"
+flock -n 9 || {
+  echo "Coolify export is already running" >&2
+  exit 1
+}
+current_dir="$staging_dir/current"
+# Recover from an interrupted publish before removing incomplete generations.
+# This staging tree is root-only, so only this hook can create these names.
+shopt -s nullglob
+previous_generations=("$staging_dir"/.previous.*)
+if [[ ! -e "$current_dir" && -n ${previous_generations[0]+x} ]]; then
+  mv -T "${previous_generations[0]}" "$current_dir" ||
+    fail "could not recover previous staging generation"
+fi
+rm -rf -- "$staging_dir"/.next.* "$staging_dir"/.previous.*
+
+copy_required() {
+  local source="$1"
+  local destination="$2"
+  [[ -e "$source" ]] || fail "required recovery path is unavailable"
+  cp -a -- "$source" "$destination"
+}
+
+export_rdb() {
+  local export_name="$1"
+  local container="$2"
+  local password_env="$3"
+  local engine="$4"
+  local container_tmp
+  local redis_cli_target
+  local host_tmp="$rdb_dir/.${export_name}.rdb"
+
+  [[ "$export_name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] ||
+    fail "invalid export name"
+  [[ "$container" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] ||
+    fail "invalid container name"
+  [[ "$password_env" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] ||
+    fail "invalid password variable name"
+  [[ "$engine" == "redis" || "$engine" == "dragonfly" ]] ||
+    fail "invalid export engine"
+  if [[ "$engine" == "dragonfly" ]]; then
+    redis_cli_target="borgmatic-${export_name}.rdb"
+    container_tmp="/data/$redis_cli_target"
+  else
+    container_tmp="/tmp/borgmatic-${export_name}.rdb"
+    redis_cli_target="$container_tmp"
+  fi
+
+  # The password stays inside the container: printenv feeds REDISCLI_AUTH
+  # directly to redis-cli, and neither value is emitted by this script.
+  if ! docker exec "$container" /bin/sh -ceu '
+      password="$(printenv "$1")"
+      test -n "$password"
+      export REDISCLI_AUTH="$password"
+      if [ "$3" = dragonfly ]; then
+        exec redis-cli SAVE RDB "$2"
+      fi
+      exec redis-cli --rdb "$2"
+    ' sh "$password_env" "$redis_cli_target" "$engine"; then
+    docker exec "$container" rm -f -- "$container_tmp" || true
+    fail "Redis protocol export failed"
+  fi
+  if ! docker cp "$container:$container_tmp" "$host_tmp"; then
+    docker exec "$container" rm -f -- "$container_tmp" || true
+    fail "could not retrieve Redis export"
+  fi
+  if ! docker exec "$container" rm -f -- "$container_tmp"; then
+    fail "could not clean Redis container export"
+  fi
+  mv -f -- "$host_tmp" "$rdb_dir/${export_name}.rdb"
+}
+
+export_pg() {
+  local export_name="$1"
+  local container="$2"
+  local host_tmp="$pg_dir/.${export_name}.sql"
+
+  [[ "$export_name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] ||
+    fail "invalid export name"
+  [[ "$container" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] ||
+    fail "invalid container name"
+
+  # pg_dumpall runs inside the container as its POSTGRES_USER (superuser)
+  # over the local socket, so no password ever leaves the container. It
+  # captures roles and every database of the instance as plain SQL, which
+  # Borg deduplicates well between hourly runs.
+  if ! docker exec "$container" /bin/sh -ceu '
+      test -n "${POSTGRES_USER:-}"
+      exec pg_dumpall -U "$POSTGRES_USER"
+    ' > "$host_tmp"; then
+    rm -f -- "$host_tmp"
+    fail "PostgreSQL dump failed"
+  fi
+  # A truncated dump must never replace the previous generation.
+  if ! tail -n 5 "$host_tmp" | grep -q "PostgreSQL database cluster dump complete"; then
+    rm -f -- "$host_tmp"
+    fail "PostgreSQL dump is incomplete"
+  fi
+  mv -f -- "$host_tmp" "$pg_dir/${export_name}.sql"
+}
+
+next_dir="$(mktemp -d "$staging_dir/.next.XXXXXXXX")"
+previous_dir=""
+trap '[[ -z "$next_dir" ]] || rm -rf -- "$next_dir"' EXIT
+recovery_dir="$next_dir/recovery"
+rdb_dir="$next_dir/rdb"
+pg_dir="$next_dir/postgres"
+mkdir -p "$recovery_dir" "$rdb_dir" "$pg_dir"
+
+{% for path in sys_borgmatic_coolify_recovery_paths %}
+{% if path.required | default(false) %}
+copy_required "{{ path.path }}" "$recovery_dir/{{ path.name }}"
+{% else %}
+if [[ -e "{{ path.path }}" ]]; then
+  cp -a -- "{{ path.path }}" "$recovery_dir/{{ path.name }}"
+fi
+{% endif %}
+{% endfor %}
+{% for export in sys_borgmatic_coolify_exports %}
+export_rdb "{{ export.name }}" "{{ export.container }}" "{{ export.password_env }}" "{{ export.engine | default('redis') }}"
+{% endfor %}
+{% for export in sys_borgmatic_coolify_pg_exports %}
+export_pg "{{ export.name }}" "{{ export.container }}"
+{% endfor %}
+
+# Borg must archive a real directory, not a symlink. Keep the previous
+# generation until the completed sibling has replaced it, then erase it.
+if [[ -e "$current_dir" ]]; then
+  [[ -d "$current_dir" && ! -L "$current_dir" ]] ||
+    fail "current staging path is not a real directory"
+  previous_dir="$(mktemp -d "$staging_dir/.previous.XXXXXXXX")"
+  rmdir -- "$previous_dir"
+  if ! mv -T "$current_dir" "$previous_dir"; then
+    fail "could not preserve previous staging generation"
+  fi
+fi
+
+if ! mv -T "$next_dir" "$current_dir"; then
+  if [[ -n "$previous_dir" && -d "$previous_dir" ]]; then
+    mv -T "$previous_dir" "$current_dir" ||
+      fail "could not restore previous staging generation"
+  fi
+  fail "could not publish staging generation"
+fi
+next_dir=""
+if [[ -n "$previous_dir" ]]; then
+  rm -rf -- "$previous_dir"
+fi
+trap - EXIT

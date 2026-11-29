@@ -1,0 +1,100 @@
+---
+- name: Check the second repository root
+  ansible.builtin.assert:
+    that:
+      - sys_borgmatic_serve_nvme_repo_root is match('^/')
+      - sys_borgmatic_serve_nvme_clients is subset(sys_borgmatic_serve_clients)
+    fail_msg: >-
+      sys_borgmatic_serve_nvme_clients need an absolute sys_borgmatic_serve_nvme_repo_root
+      and must be serve clients.
+  when: sys_borgmatic_serve_nvme_clients | length > 0
+
+- name: Check that the repository storage is mounted
+  ansible.builtin.command:
+    cmd: mountpoint -q {{ sys_borgmatic_serve_require_mount }}
+  changed_when: false
+  check_mode: false
+  when: sys_borgmatic_serve_require_mount | length > 0
+
+- name: Create the borg user
+  ansible.builtin.user:
+    name: "{{ sys_borgmatic_serve_user }}"
+    system: true
+    create_home: true
+    home: "{{ sys_borgmatic_serve_home }}"
+    shell: /bin/sh
+
+- name: Create the second repository root
+  ansible.builtin.file:
+    path: "{{ sys_borgmatic_serve_nvme_repo_root }}"
+    state: directory
+    owner: "{{ sys_borgmatic_serve_user }}"
+    group: "{{ sys_borgmatic_serve_user }}"
+    mode: "0700"
+  when: sys_borgmatic_serve_nvme_clients | length > 0
+
+- name: Create the repository directory of each client
+  ansible.builtin.file:
+    path: >-
+      {{ (item in sys_borgmatic_serve_nvme_clients)
+         | ternary(sys_borgmatic_serve_nvme_repo_root, sys_borgmatic_serve_repo_root) }}/{{ item }}
+    state: directory
+    owner: "{{ sys_borgmatic_serve_user }}"
+    group: "{{ sys_borgmatic_serve_user }}"
+    mode: "0700"
+  loop: "{{ sys_borgmatic_serve_clients }}"
+
+- name: Read the state of the hosted check timer
+  ansible.builtin.systemd_service:
+    name: borg-hosted-check.timer
+  register: _sys_borgmatic_hosted_timer
+
+- name: Install the hosted check script
+  ansible.builtin.template:
+    src: borg-hosted-check.sh.j2
+    dest: /usr/local/lib/borg-hosted-check
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the hosted check service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - borg-hosted-check.service
+    - borg-hosted-check.timer
+  notify: Reload systemd
+
+- name: Enable the hosted check timer
+  ansible.builtin.systemd_service:
+    name: borg-hosted-check.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode or _sys_borgmatic_hosted_timer.status.LoadState != 'not-found'
+
+# The keys come from facts that the clients set in the same run. A run that
+# leaves a client out cannot update its key, so a changed repository path
+# would keep the old forced command.
+- name: Warn about clients whose key is not in this run
+  ansible.builtin.debug:
+    msg: >-
+      Not updating the borg key of {{ item }}: it is not in this run.
+      Rerun with --limit {{ inventory_hostname }},{{ item }} after changing its repo path.
+  loop: "{{ sys_borgmatic_serve_clients | reject('equalto', inventory_hostname) | list }}"
+  when: hostvars[item]._sys_borgmatic_ssh_pubkey is not defined
+
+- name: Authorize the client keys for borg serve in their directory
+  ansible.posix.authorized_key:
+    user: "{{ sys_borgmatic_serve_user }}"
+    key: "{{ hostvars[item]._sys_borgmatic_ssh_pubkey }}"
+    key_options: >-
+      command="borg serve --restrict-to-path {{ (item in sys_borgmatic_serve_nvme_clients)
+      | ternary(sys_borgmatic_serve_nvme_repo_root, sys_borgmatic_serve_repo_root) }}/{{ item }}",restrict
+    comment: "borg-{{ item }}"
+  loop: "{{ sys_borgmatic_serve_clients }}"
+  when: hostvars[item]._sys_borgmatic_ssh_pubkey is defined

@@ -1,0 +1,101 @@
+---
+- name: Check that every configuration has a passphrase
+  ansible.builtin.assert:
+    that: (item.passphrase | default(sys_borgmatic_passphrase)) | string | length > 0
+    fail_msg: "borgmatic configuration {{ item.name }} has no passphrase: set sys_borgmatic_passphrase or its passphrase."
+    quiet: true
+  loop: "{{ sys_borgmatic_configs }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+
+- name: Check the home subnet
+  ansible.builtin.assert:
+    that: sys_borgmatic_home_subnet_regex | length > 0
+    fail_msg: sys_borgmatic_check_at_home_only needs sys_borgmatic_home_subnet_regex.
+    quiet: true
+  when: sys_borgmatic_check_at_home_only
+
+- name: Create /etc/borgmatic.d
+  ansible.builtin.file:
+    path: /etc/borgmatic.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Check the Coolify Redis exports
+  ansible.builtin.assert:
+    that:
+      - item.name is match('^[A-Za-z0-9][A-Za-z0-9._-]*$')
+      - item.container is match('^[A-Za-z0-9][A-Za-z0-9_.-]*$')
+      - item.password_env is match('^[A-Za-z_][A-Za-z0-9_]*$')
+      - item.engine in ['redis', 'dragonfly']
+    fail_msg: "Invalid Coolify Redis export configuration."
+  loop: "{{ sys_borgmatic_coolify_exports }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+  when: sys_borgmatic_coolify_export_enabled
+
+- name: Check the vaulted Redis export passwords
+  ansible.builtin.assert:
+    that:
+      - item.vault_password | string | length > 0
+    fail_msg: "Missing vaulted app Redis export credential."
+  loop: "{{ sys_borgmatic_coolify_exports }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+  when:
+    - sys_borgmatic_coolify_export_enabled
+    - item.vault_password is defined
+
+- name: Check the Coolify PostgreSQL exports
+  ansible.builtin.assert:
+    that:
+      - item.name is match('^[A-Za-z0-9][A-Za-z0-9._-]*$')
+      - item.container is match('^[A-Za-z0-9][A-Za-z0-9_.-]*$')
+    fail_msg: "Invalid Coolify PostgreSQL export configuration."
+  loop: "{{ sys_borgmatic_coolify_pg_exports }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: sys_borgmatic_coolify_export_enabled
+
+- name: Create the root-only Coolify export staging directory
+  ansible.builtin.file:
+    path: "{{ sys_borgmatic_coolify_export_staging_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  when: sys_borgmatic_coolify_export_enabled
+
+- name: Install the Coolify export hook
+  ansible.builtin.template:
+    src: coolify-redis-export.sh.j2
+    dest: /usr/local/lib/borgmatic-coolify-redis-export
+    owner: root
+    group: root
+    mode: "0700"
+  when: sys_borgmatic_coolify_export_enabled
+
+- name: Write the borgmatic configurations
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "/etc/borgmatic.d/{{ item.name }}.yaml"
+    owner: root
+    group: root
+    mode: "0600"
+  loop: "{{ sys_borgmatic_configs }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+
+- name: Check the success metric path
+  ansible.builtin.assert:
+    that:
+      - sys_borgmatic_success_metric_path is match('^/.*\.prom$')
+    fail_msg: >-
+      sys_borgmatic_success_metric_path must be an absolute .prom path when enabled.
+  when: sys_borgmatic_success_metric_path | length > 0
