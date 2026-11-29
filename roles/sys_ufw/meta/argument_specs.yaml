@@ -41,8 +41,11 @@ argument_specs:
         description: Addresses or networks whose traffic is denied.
       sys_ufw_ssh_port:
         type: int
-        default: 22
-        description: Port of the SSH server.
+        default: "{{ host_ssh_port | default(22) }}"
+        description:
+          - Port of the SSH server.
+          - The default is the shared variable C(host_ssh_port), see C(docs/shared-variables.md) of the collection, and without it V(22).
+          - C(mindrunner.linux.sys_sshd) reads the same variable for the port it listens on.
       sys_ufw_ssh_public_enabled:
         type: bool
         default: true
