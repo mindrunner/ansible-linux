@@ -8,7 +8,7 @@ argument_specs:
         elements: str
         default: []
         description:
-          - Ports that are open to everyone, as V(443/tcp), V(8000:8020/udp) or V(8899) for both protocols.
+          - Ports that are open to everyone, as V(443/tcp), V(60000:61000/udp) or V(8080) for both protocols.
           - A port you take off the list stays open until a run with O(sys_ufw_reset_enabled).
       sys_ufw_source_rules:
         type: list
