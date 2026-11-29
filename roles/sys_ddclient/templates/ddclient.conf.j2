@@ -1,0 +1,24 @@
+# Managed by Ansible, do not edit.
+daemon={{ sys_ddclient_daemon }}
+syslog={{ 'yes' if sys_ddclient_syslog else 'no' }}
+{% if sys_ddclient_mail | length > 0 %}
+mail={{ sys_ddclient_mail }}
+{% endif %}
+pid=/var/run/ddclient.pid
+ssl={{ 'yes' if sys_ddclient_ssl else 'no' }}
+
+{% if sys_ddclient_hosts | length > 0 %}
+protocol={{ sys_ddclient_protocol }}
+{% endif %}
+use={{ sys_ddclient_use }}, web={{ sys_ddclient_web }}
+{% if sys_ddclient_hosts | length > 0 %}
+server={{ sys_ddclient_server }}
+login={{ sys_ddclient_login }}
+password='{{ sys_ddclient_password }}'
+{% endif %}
+{% for host in sys_ddclient_hosts %}
+{{ host }}
+{% endfor %}
+{% for h in sys_ddclient_nsupdate_hosts %}
+protocol=nsupdate, server={{ h.server }}, login=/usr/bin/nsupdate, password='{{ sys_ddclient_nsupdate_key_file }}', zone={{ h.zone }}, ttl={{ h.ttl | default(60) }} {{ h.host }}
+{% endfor %}

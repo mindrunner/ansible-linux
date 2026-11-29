@@ -1,0 +1,22 @@
+---
+# Arch Linux keeps the file in /etc/ddclient, Debian and Ubuntu in /etc. The
+# package of nsupdate is bind on Arch Linux.
+- name: Choose the names of the distribution
+  ansible.builtin.set_fact:
+    _sys_ddclient_config: "{{ '/etc/ddclient/ddclient.conf' if ansible_facts['os_family'] == 'Archlinux' else '/etc/ddclient.conf' }}"
+    _sys_ddclient_nsupdate_package: "{{ 'bind' if ansible_facts['os_family'] == 'Archlinux' else 'bind9-dnsutils' }}"
+
+# In check mode the unit of a first install is not there yet, and
+# systemd_service fails when it has to start a unit it cannot find.
+- name: Read the state of the unit
+  ansible.builtin.systemd_service:
+    name: ddclient
+  register: _sys_ddclient_unit
+
+- name: Install and configure ddclient
+  ansible.builtin.include_tasks: present.yaml
+  when: sys_ddclient_state == 'present'
+
+- name: Stop and remove ddclient
+  ansible.builtin.include_tasks: absent.yaml
+  when: sys_ddclient_state == 'absent'
