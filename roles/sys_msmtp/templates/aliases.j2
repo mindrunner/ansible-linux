@@ -1,0 +1,4 @@
+# Managed by Ansible, do not edit.
+{% for name, address in sys_msmtp_aliases.items() %}
+{{ name }}: {{ address }}
+{% endfor %}

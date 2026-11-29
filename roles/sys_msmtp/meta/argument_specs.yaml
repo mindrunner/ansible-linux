@@ -1,0 +1,69 @@
+---
+argument_specs:
+  main:
+    short_description: Installs msmtp as the sendmail of the host and points it at an SMTP server
+    options:
+      sys_msmtp_distribution_packages:
+        type: dict
+        default:
+          Debian:
+            - msmtp-mta
+          Archlinux:
+            - msmtp-mta
+        description: The packages per OS family, with the value of the fact C(os_family) as key.
+      sys_msmtp_packages:
+        type: list
+        elements: str
+        default: "{{ sys_msmtp_distribution_packages[ansible_facts['os_family']] }}"
+        description:
+          - Packages to install. The default is the list of the host's OS family from O(sys_msmtp_distribution_packages).
+          - Add a mail client such as C(bsd-mailx) or C(s-nail) here if you want the C(mail) command.
+      sys_msmtp_defaults:
+        type: dict
+        default:
+          auth: true
+          tls: true
+          tls_trust_file: /etc/ssl/certs/ca-certificates.crt
+        description:
+          - Settings of the C(defaults) section of C(/etc/msmtprc), which every account inherits.
+          - Each key is an msmtp command, each value its argument. V(true) and V(false) are written as C(on) and C(off).
+          - The commands are written in the order of the dictionary.
+      sys_msmtp_accounts:
+        type: list
+        elements: dict
+        required: true
+        description:
+          - >-
+            The accounts of C(/etc/msmtprc). Each one is a dictionary with the account name in C(account) and the msmtp commands of the
+            account as the other keys, for example C(host), C(port), C(from), C(user) and C(password).
+          - Values are written like those of O(sys_msmtp_defaults). An account overrides a setting of the defaults with a key of the same name.
+          - The file holds the passwords, so keep O(sys_msmtp_config_mode) closed.
+      sys_msmtp_default_account:
+        type: str
+        default: "{{ sys_msmtp_accounts[0].account }}"
+        description: Account that msmtp uses when the caller names none. The default is the first account.
+      sys_msmtp_aliases:
+        type: dict
+        default: {}
+        description:
+          - >-
+            Local recipients and the addresses msmtp sends their mail to, written to C(/etc/aliases), for example C(root) or C(default) for
+            every other local name.
+          - Empty leaves C(/etc/aliases) alone and writes no C(aliases) line into C(/etc/msmtprc).
+      sys_msmtp_config_owner:
+        type: str
+        default: root
+        description: Owner of C(/etc/msmtprc).
+      sys_msmtp_config_group:
+        type: str
+        default: root
+        description: Group of C(/etc/msmtprc). Give a group read access through O(sys_msmtp_config_mode) if its users send mail too.
+      sys_msmtp_config_mode:
+        type: str
+        default: "0600"
+        description: Mode of C(/etc/msmtprc).
+      sys_msmtp_test_mail_recipients:
+        type: list
+        elements: str
+        default: []
+        description: Recipients of a test mail that the role sends when C(/etc/msmtprc) or C(/etc/aliases) has changed. Empty sends none.

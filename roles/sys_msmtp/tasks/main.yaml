@@ -1,0 +1,32 @@
+---
+- name: Install msmtp with apt
+  ansible.builtin.apt:
+    name: "{{ sys_msmtp_packages }}"
+    state: present
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Install msmtp with pacman
+  community.general.pacman:
+    name: "{{ sys_msmtp_packages }}"
+    state: present
+  when: ansible_facts['os_family'] == 'Archlinux'
+
+- name: Write the msmtp configuration
+  ansible.builtin.template:
+    src: msmtprc.j2
+    dest: /etc/msmtprc
+    owner: "{{ sys_msmtp_config_owner }}"
+    group: "{{ sys_msmtp_config_group }}"
+    mode: "{{ sys_msmtp_config_mode }}"
+  no_log: true
+  notify: Send a test mail
+
+- name: Write the aliases
+  ansible.builtin.template:
+    src: aliases.j2
+    dest: /etc/aliases
+    owner: root
+    group: root
+    mode: "0644"
+  when: sys_msmtp_aliases | length > 0
+  notify: Send a test mail
