@@ -1,0 +1,165 @@
+---
+- name: Install syncthing
+  ansible.builtin.package:
+    name: syncthing
+    state: present
+
+# In check mode a first install has neither the binary nor the unit.
+- name: Check for the syncthing binary
+  ansible.builtin.stat:
+    path: /usr/bin/syncthing
+  register: _sys_syncthing_bin
+
+- name: Read the state of the system unit
+  ansible.builtin.systemd_service:
+    name: "syncthing@{{ sys_syncthing_user }}.service"
+  register: _sys_syncthing_unit
+  when: sys_syncthing_manage_service
+
+- name: Enable and start the system unit
+  ansible.builtin.systemd_service:
+    name: "syncthing@{{ sys_syncthing_user }}.service"
+    enabled: true
+    state: started
+  when:
+    - sys_syncthing_manage_service
+    - not ansible_check_mode or _sys_syncthing_unit.status.LoadState != 'not-found'
+
+# The cli talks to the running Syncthing. In check mode a first install has
+# no binary, and a system unit that was not running is not started.
+- name: Check whether the syncthing cli can reach Syncthing in check mode
+  ansible.builtin.set_fact:
+    _sys_syncthing_cli_ready: >-
+      {{ _sys_syncthing_bin.stat.exists
+         and (not sys_syncthing_manage_service or _sys_syncthing_unit.status.ActiveState == 'active') }}
+
+# Sync protocol (22000/tcp+udp) and local discovery (21027/udp).
+- name: Allow syncthing through ufw
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.port }}"
+    proto: "{{ item.proto }}"
+  loop:
+    - { port: "22000", proto: "tcp" }
+    - { port: "22000", proto: "udp" }
+    - { port: "21027", proto: "udp" }
+  when: sys_syncthing_open_ufw
+
+- name: GUI on the tailnet through tailscale serve
+  when:
+    - sys_syncthing_tailscale_serve
+    - not ansible_check_mode or _sys_syncthing_cli_ready
+  block:
+    - name: Read the Syncthing GUI settings
+      become: true
+      become_user: "{{ sys_syncthing_user }}"
+      ansible.builtin.command: syncthing cli config gui dump-json
+      register: _sys_syncthing_gui
+      changed_when: false
+      # A Syncthing that has just started answers after a few seconds.
+      retries: 10
+      delay: 3
+      until: _sys_syncthing_gui.rc == 0
+      check_mode: false
+      no_log: true  # the dump carries the API key and password hash
+
+    - name: Syncthing GUI on localhost, plain HTTP, no host check
+      become: true
+      become_user: "{{ sys_syncthing_user }}"
+      ansible.builtin.command: "syncthing cli config gui {{ item.cli }} set {{ item.value | string | lower }}"
+      loop:
+        - { cli: raw-use-tls, key: useTLS, value: false }
+        - { cli: insecure-skip-host-check, key: insecureSkipHostcheck, value: true }
+        # Last: once the address changes, the CLI talks to the new one.
+        - { cli: raw-address, key: address, value: "127.0.0.1:{{ sys_syncthing_gui_port }}" }
+      loop_control:
+        label: "{{ item.cli }}={{ item.value }}"
+      when: (_sys_syncthing_gui.stdout | from_json)[item.key] != item.value
+      changed_when: true
+
+    - name: Read the tailscale serve config
+      ansible.builtin.command: tailscale serve status --json
+      register: _sys_syncthing_ts_serve
+      changed_when: false
+      check_mode: false
+
+    - name: Serve the Syncthing GUI on the tailnet
+      ansible.builtin.command: >-
+        tailscale serve --bg --https={{ sys_syncthing_gui_port }}
+        http://127.0.0.1:{{ sys_syncthing_gui_port }}
+      when: >-
+        (_sys_syncthing_ts_serve.stdout | from_json).get('Web', {}).values()
+        | map(attribute='Handlers') | map('dict2items') | flatten
+        | map(attribute='value.Proxy') | select('equalto', 'http://127.0.0.1:' ~ sys_syncthing_gui_port)
+        | list | length == 0
+      changed_when: true
+
+- name: Sync over the tailnet only
+  when:
+    - sys_syncthing_tailnet_only
+    - not ansible_check_mode or _sys_syncthing_cli_ready
+  block:
+    - name: Read this device's ID
+      become: true
+      become_user: "{{ sys_syncthing_user }}"
+      ansible.builtin.command: syncthing cli show system
+      register: _sys_syncthing_system
+      changed_when: false
+      # A Syncthing that has just started answers after a few seconds.
+      retries: 10
+      delay: 3
+      until: _sys_syncthing_system.rc == 0
+      check_mode: false
+
+    - name: List the configured devices
+      become: true
+      become_user: "{{ sys_syncthing_user }}"
+      ansible.builtin.command: syncthing cli config devices list
+      register: _sys_syncthing_device_ids
+      changed_when: false
+      check_mode: false
+
+    - name: Read the peers' addresses
+      become: true
+      become_user: "{{ sys_syncthing_user }}"
+      ansible.builtin.command: "syncthing cli config devices {{ item }} dump-json"
+      loop: "{{ _sys_syncthing_device_ids.stdout_lines | reject('equalto', (_sys_syncthing_system.stdout | from_json).myID) | list }}"
+      loop_control:
+        label: "{{ item[:7] }}"
+      register: _sys_syncthing_peers
+      changed_when: false
+      check_mode: false
+
+    - name: Every peer has a fixed address
+      vars:
+        _sys_syncthing_dynamic_peers: >-
+          {{ _sys_syncthing_peers.results | map(attribute='stdout') | map('from_json')
+             | selectattr('addresses', 'contains', 'dynamic') | map(attribute='name') | list }}
+      ansible.builtin.assert:
+        that: _sys_syncthing_dynamic_peers | length == 0
+        fail_msg: >-
+          Peers with address "dynamic" need discovery: {{ _sys_syncthing_dynamic_peers | join(', ') }}.
+          Give them a fixed address first.
+        quiet: true
+
+    - name: Read the Syncthing connection options
+      become: true
+      become_user: "{{ sys_syncthing_user }}"
+      ansible.builtin.command: syncthing cli config options dump-json
+      register: _sys_syncthing_options
+      changed_when: false
+      check_mode: false
+
+    - name: Relays, discovery and NAT port mapping off
+      become: true
+      become_user: "{{ sys_syncthing_user }}"
+      ansible.builtin.command: "syncthing cli config options {{ item.cli }} set false"
+      loop:
+        - { cli: relays-enabled, key: relaysEnabled }
+        - { cli: global-ann-enabled, key: globalAnnounceEnabled }
+        - { cli: local-ann-enabled, key: localAnnounceEnabled }
+        - { cli: natenabled, key: natEnabled }
+      loop_control:
+        label: "{{ item.cli }}=false"
+      when: (_sys_syncthing_options.stdout | from_json)[item.key]
+      changed_when: true

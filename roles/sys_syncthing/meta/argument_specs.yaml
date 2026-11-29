@@ -1,0 +1,46 @@
+---
+argument_specs:
+  main:
+    short_description: Installs Syncthing and can publish its GUI on the tailnet and keep its sync on the tailnet
+    options:
+      sys_syncthing_user:
+        type: str
+        required: true
+        description: >-
+          User whose Syncthing the role manages. The syncthing cli calls run as
+          this user and reach the Syncthing instance that runs for it.
+      sys_syncthing_manage_service:
+        type: bool
+        default: false
+        description: >-
+          Enables and starts the system unit syncthing@<user>.service. Leave it
+          off where Syncthing runs as a user unit (systemctl --user): a second
+          instance fails to bind its ports.
+      sys_syncthing_open_ufw:
+        type: bool
+        default: false
+        description: >-
+          Opens the sync port 22000 (TCP and UDP) and the local discovery port
+          21027/udp in ufw for everyone.
+      sys_syncthing_tailscale_serve:
+        type: bool
+        default: false
+        description: >-
+          Moves the GUI to 127.0.0.1:<sys_syncthing_gui_port> without TLS and
+          without the host check, and publishes it with tailscale serve as
+          https://<host>.<tailnet>.ts.net:<sys_syncthing_gui_port> with the
+          tailnet certificate. The tailnet policy decides who reaches it.
+          Needs Tailscale on the host and a running Syncthing.
+      sys_syncthing_gui_port:
+        type: int
+        default: 8384
+        description: Port of the GUI on 127.0.0.1 and on the tailnet.
+      sys_syncthing_tailnet_only:
+        type: bool
+        default: false
+        description: >-
+          Turns off relays, global and local discovery and NAT port mapping,
+          so Syncthing only connects to the fixed addresses of its peers, for
+          example tcp://<peer>.<tailnet>.ts.net:22000. The role fails if a
+          peer still has the address dynamic, because it could no longer be
+          found. Needs a running Syncthing.
