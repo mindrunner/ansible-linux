@@ -1,0 +1,116 @@
+---
+argument_specs:
+  main:
+    short_description: Keeps DNS names pointed at the host's changing address with ddclient
+    options:
+      sys_ddclient_state:
+        type: str
+        default: present
+        choices:
+          - present
+          - absent
+        description:
+          - V(present) installs, configures and starts ddclient.
+          - V(absent) stops ddclient and removes the package. The configuration file stays on the host, and it holds the provider password.
+      sys_ddclient_daemon:
+        type: int
+        default: 60
+        description:
+          - Seconds between two checks of the address. ddclient does not go below 60.
+          - The role sets it in a drop-in of the unit, because the unit's C(--daemon) option overrides C(daemon=) in the configuration.
+      sys_ddclient_syslog:
+        type: bool
+        default: true
+        description: If V(true), ddclient logs to syslog.
+      sys_ddclient_mail:
+        type: str
+        default: ""
+        description:
+          - Address that gets ddclient's status mails about updates, failures and warnings. The host needs a working C(sendmail).
+          - Empty sends no mail.
+      sys_ddclient_ssl:
+        type: bool
+        default: true
+        description: If V(true), ddclient talks to the provider over HTTPS.
+      sys_ddclient_protocol:
+        type: str
+        default: dyndns2
+        description: Update protocol of the provider for the names in O(sys_ddclient_hosts).
+      sys_ddclient_use:
+        type: str
+        default: web
+        description: How ddclient finds the address, as its C(use=) setting.
+      sys_ddclient_web:
+        type: str
+        default: ipify-ipv4
+        description: Address lookup service for O(sys_ddclient_use=web), one of ddclient's built-in names or a URL.
+      sys_ddclient_server:
+        type: str
+        default: ""
+        description: Update server of the provider. Needed when O(sys_ddclient_hosts) is not empty.
+      sys_ddclient_login:
+        type: str
+        default: ""
+        description: Login at the provider. Needed when O(sys_ddclient_hosts) is not empty.
+      sys_ddclient_password:
+        type: str
+        default: ""
+        no_log: true
+        description: Password at the provider. Needed when O(sys_ddclient_hosts) is not empty.
+      sys_ddclient_hosts:
+        type: list
+        elements: str
+        default: []
+        description:
+          - Names to update at the provider, one per item.
+          - An item is written as it is, so it can also carry ddclient settings for that name.
+      sys_ddclient_nsupdate_hosts:
+        type: list
+        elements: dict
+        default: []
+        description:
+          - Names to update with RFC 2136 on your own DNS server, next to the names in O(sys_ddclient_hosts).
+          - The role installs C(nsupdate) for them.
+        options:
+          host:
+            type: str
+            required: true
+            description: Name to update.
+          server:
+            type: str
+            required: true
+            description: DNS server that takes the update.
+          zone:
+            type: str
+            required: true
+            description: Zone the name is in.
+          ttl:
+            type: int
+            default: 60
+            description: TTL of the record.
+      sys_ddclient_nsupdate_key:
+        type: dict
+        default: {}
+        no_log: true
+        description: TSIG key for the names in O(sys_ddclient_nsupdate_hosts).
+        options:
+          name:
+            type: str
+            description: Name of the key.
+          algorithm:
+            type: str
+            description: Algorithm of the key, such as V(hmac-sha256).
+          secret:
+            type: str
+            no_log: true
+            description: The secret, base64 encoded.
+      sys_ddclient_nsupdate_key_file:
+        type: path
+        default: /etc/ddclient/nsupdate.key
+        description: File that holds the TSIG key. ddclient passes it to C(nsupdate -k).
+      sys_ddclient_nsupdate_key_write_enabled:
+        type: bool
+        default: true
+        description:
+          - If V(true), the role writes O(sys_ddclient_nsupdate_key) to O(sys_ddclient_nsupdate_key_file).
+          - If V(false), the role leaves the key file on the host as it is, for a run that does not have the secret.

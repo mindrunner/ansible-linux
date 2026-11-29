@@ -1,0 +1,19 @@
+---
+sys_ddclient_state: present
+# ddclient's minimum. A changed address reaches DNS within about this
+# interval plus the record TTL.
+sys_ddclient_daemon: 60
+sys_ddclient_syslog: true
+sys_ddclient_mail: ""
+sys_ddclient_ssl: true
+sys_ddclient_protocol: dyndns2
+sys_ddclient_use: web
+sys_ddclient_web: ipify-ipv4
+sys_ddclient_server: ""
+sys_ddclient_login: ""
+sys_ddclient_password: ""
+sys_ddclient_hosts: []
+sys_ddclient_nsupdate_hosts: []
+sys_ddclient_nsupdate_key: {}
+sys_ddclient_nsupdate_key_file: /etc/ddclient/nsupdate.key
+sys_ddclient_nsupdate_key_write_enabled: true

@@ -1,0 +1,12 @@
+---
+- name: Stop and disable ddclient
+  ansible.builtin.systemd_service:
+    name: ddclient
+    enabled: false
+    state: stopped
+  when: _sys_ddclient_unit.status.LoadState != 'not-found'
+
+- name: Remove ddclient
+  ansible.builtin.package:
+    name: ddclient
+    state: absent

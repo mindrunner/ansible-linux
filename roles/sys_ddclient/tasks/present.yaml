@@ -1,0 +1,88 @@
+---
+- name: Check the provider settings
+  ansible.builtin.assert:
+    that:
+      - sys_ddclient_server | length > 0
+      - sys_ddclient_login | length > 0
+    fail_msg: The names in sys_ddclient_hosts need sys_ddclient_server, sys_ddclient_login and sys_ddclient_password.
+    quiet: true
+  when: sys_ddclient_hosts | length > 0
+
+- name: Install ddclient
+  ansible.builtin.package:
+    name: ddclient
+    state: present
+
+- name: Install nsupdate
+  ansible.builtin.package:
+    name: "{{ _sys_ddclient_nsupdate_package }}"
+    state: present
+  when: sys_ddclient_nsupdate_hosts | length > 0
+
+- name: Create the directory of the configuration
+  ansible.builtin.file:
+    path: "{{ _sys_ddclient_config | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create the directory of the TSIG key
+  ansible.builtin.file:
+    path: "{{ sys_ddclient_nsupdate_key_file | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when:
+    - sys_ddclient_nsupdate_hosts | length > 0
+    - sys_ddclient_nsupdate_key_write_enabled
+
+- name: Write the TSIG key
+  ansible.builtin.template:
+    src: nsupdate.key.j2
+    dest: "{{ sys_ddclient_nsupdate_key_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  when:
+    - sys_ddclient_nsupdate_hosts | length > 0
+    - sys_ddclient_nsupdate_key_write_enabled
+  notify: Restart ddclient
+
+- name: Write the ddclient configuration
+  ansible.builtin.template:
+    src: ddclient.conf.j2
+    dest: "{{ _sys_ddclient_config }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart ddclient
+
+- name: Create the drop-in directory of the unit
+  ansible.builtin.file:
+    path: /etc/systemd/system/ddclient.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# The unit runs "ddclient --daemon ${daemon_interval}" (5m by default), which
+# overrides daemon= in the configuration.
+- name: Set the check interval in the unit
+  ansible.builtin.template:
+    src: interval.conf.j2
+    dest: /etc/systemd/system/ddclient.service.d/interval.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart ddclient
+
+- name: Enable and start ddclient
+  ansible.builtin.systemd_service:
+    name: ddclient
+    enabled: true
+    state: started
+  when: not ansible_check_mode or _sys_ddclient_unit.status.LoadState != 'not-found'
