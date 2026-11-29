@@ -1,0 +1,21 @@
+---
+argument_specs:
+  main:
+    short_description: Writes drop-ins for systemd-networkd
+    options:
+      sys_networkd_dropins_files:
+        type: dict
+        default: {}
+        description:
+          - Drop-ins as a dict of path below C(/etc/systemd/network) and file content.
+          - 'For example C(10-dmz.network.d/hostname.conf: "[DHCPv4]\nHostname=web1-dmz\n").'
+          - The role writes only these files. The C(.network) files they extend stay as they are.
+          - A drop-in you take off the dict stays on the host.
+      sys_networkd_dropins_initramfs_command:
+        type: list
+        elements: str
+        default: []
+        description:
+          - Command, one argument per item, that rebuilds the initramfs after a drop-in changed, such as V(["mkinitcpio", "-P"]).
+          - Set it when the initramfs carries the networkd configuration, as with the C(sd-network) hook of mkinitcpio.
+          - Empty rebuilds nothing.
