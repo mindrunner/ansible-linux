@@ -1,0 +1,96 @@
+# Managed by Ansible, do not edit.
+[global]
+# Apple/macOS compatibility
+wide links = yes
+unix extensions = no
+vfs objects = catia fruit streams_xattr
+ea support = yes
+fruit:aapl = yes
+fruit:nfs_aces = no
+fruit:model = MacSamba
+fruit:posix_rename = yes
+fruit:metadata = stream
+fruit:delete_empty_adfiles = yes
+fruit:veto_appledouble = no
+
+# Performance
+socket options = TCP_NODELAY IPTOS_LOWDELAY SO_RCVBUF=524288 SO_SNDBUF=524288
+
+# Security hardening
+{% if sys_samba_min_protocol %}
+server min protocol = {{ sys_samba_min_protocol }}
+{% endif %}
+server signing = {{ sys_samba_server_signing }}
+smb encrypt = {{ sys_samba_smb_encrypt }}
+{% if sys_samba_hosts_allow | length > 0 %}
+hosts allow = {{ sys_samba_hosts_allow | join(' ') }}
+{% endif %}
+
+# Server config
+server role = standalone server
+passdb backend = tdbsam
+obey pam restrictions = yes
+unix password sync = no
+
+workgroup = {{ sys_samba_workgroup }}
+server string = {{ sys_samba_server_string }}
+security = user
+
+log file = /var/log/samba/log.%m
+max log size = 50
+log level = 1
+
+[homes]
+comment = Home Directories
+browseable = no
+writable = yes
+
+{% for share in sys_samba_shares %}
+[{{ share.name }}]
+path = {{ share.path }}
+{% if share.comment is defined %}
+comment = {{ share.comment }}
+{% endif %}
+{% if share.valid_users is defined %}
+valid users = {{ share.valid_users | join(' ') }}
+{% endif %}
+{% if share.write_list is defined %}
+write list = {{ share.write_list | join(' ') }}
+{% endif %}
+public = {{ 'yes' if share.public | default(false) else 'no' }}
+writable = {{ 'yes' if share.writable | default(false) else 'no' }}
+guest ok = {{ 'yes' if share.guest_ok | default(false) else 'no' }}
+browseable = {{ 'yes' if share.browseable | default(true) else 'no' }}
+{% if share.force_user is defined %}
+force user = {{ share.force_user }}
+{% endif %}
+{% if share.force_group is defined %}
+force group = {{ share.force_group }}
+{% endif %}
+{% if share.create_mask is defined %}
+create mask = {{ share.create_mask }}
+force create mode = {{ share.force_create_mode | default('0000') }}
+{% endif %}
+{% if share.directory_mask is defined %}
+directory mask = {{ share.directory_mask }}
+force directory mode = {{ share.force_directory_mode | default('0000') }}
+{% endif %}
+{% if share.vfs_objects is defined %}
+vfs objects = {{ share.vfs_objects | join(' ') }}
+{% endif %}
+{% if share.time_machine | default(false) %}
+durable handles = yes
+kernel oplocks = no
+kernel share modes = no
+posix locking = no
+vfs objects = catia fruit streams_xattr
+ea support = yes
+read only = No
+inherit acls = yes
+fruit:time machine = yes
+{% endif %}
+{% if share.acl_allow_execute | default(false) %}
+acl allow execute always = yes
+{% endif %}
+
+{% endfor %}

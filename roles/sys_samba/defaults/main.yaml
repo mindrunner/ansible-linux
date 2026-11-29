@@ -1,0 +1,8 @@
+---
+sys_samba_workgroup: WORKGROUP
+sys_samba_server_string: "{{ inventory_hostname }}"
+sys_samba_shares: []
+sys_samba_min_protocol: SMB2
+sys_samba_server_signing: auto
+sys_samba_smb_encrypt: auto
+sys_samba_hosts_allow: []
