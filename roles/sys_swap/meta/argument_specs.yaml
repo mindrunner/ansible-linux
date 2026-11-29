@@ -1,0 +1,24 @@
+---
+argument_specs:
+  main:
+    short_description: Creates a swap file, turns it on and sets vm.swappiness
+    options:
+      sys_swap_path:
+        type: path
+        default: /swapfile
+        description: >-
+          Absolute path of the swap file, without whitespace. The role fails
+          if a file at this path exists and is not swap.
+      sys_swap_size_mb:
+        type: int
+        default: 1024
+        description: >-
+          Size of the swap file in MiB. The role creates the file with this
+          size and fails if an existing swap file has another size; it never
+          resizes one.
+      sys_swap_swappiness:
+        type: int
+        default: 60
+        description: >-
+          vm.swappiness from 0 to 100, written to
+          /etc/sysctl.d/99-swapfile.conf.
