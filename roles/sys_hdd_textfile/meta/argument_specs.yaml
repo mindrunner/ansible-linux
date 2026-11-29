@@ -5,7 +5,7 @@ argument_specs:
     options:
       sys_hdd_textfile_dir:
         type: path
-        required: true
+        default: "{{ host_textfile_dir | default('/var/lib/alloy/textcollector') }}"
         description: >-
           Directory the textfile collector of the metrics agent reads, such as
           node_exporter's --collector.textfile.directory. The script writes

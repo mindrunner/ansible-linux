@@ -37,7 +37,7 @@ ops_alloy_unix_disable_collectors:
 # Service units only, so the collector does not export scopes, slices, mounts and timers.
 ops_alloy_unix_systemd_unit_include: '.+\.service$'
 ops_alloy_unix_systemd_full_state_units_regex: ""
-ops_alloy_textfile_dir: /var/lib/alloy/textcollector
+ops_alloy_textfile_dir: "{{ host_textfile_dir | default('/var/lib/alloy/textcollector') }}"
 ops_alloy_self_metrics_keep:
   - alloy_build_info
   - alloy_component_controller_running_components

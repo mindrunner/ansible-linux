@@ -8,7 +8,7 @@ Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. The script needs
 
 ## Variables
 
-- `sys_hdd_textfile_dir`: the directory the textfile collector reads. Required.
+- `sys_hdd_textfile_dir`: the directory the textfile collector reads. It defaults to the shared `host_textfile_dir`, and without that to `/var/lib/alloy/textcollector`.
 - `sys_hdd_textfile_drives`: the disks, as kernel names such as `sda`.
 
 `ansible-doc -t role mindrunner.linux.sys_hdd_textfile` lists the variables.

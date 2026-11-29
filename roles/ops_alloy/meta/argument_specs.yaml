@@ -284,7 +284,7 @@ argument_specs:
           - Units whose name matches this regular expression send every state.
       ops_alloy_textfile_dir:
         type: path
-        default: /var/lib/alloy/textcollector
+        default: "{{ host_textfile_dir | default('/var/lib/alloy/textcollector') }}"
         description:
           - Directory of the textfile collector. Alloy exports the C(.prom) files in it.
           - The role creates it for the Alloy account and the group C(alloy) with mode C(2775), so members of the group C(alloy) may write there.
