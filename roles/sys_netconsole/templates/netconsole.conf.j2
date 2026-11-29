@@ -1,0 +1,4 @@
+# Managed by Ansible, do not edit.
+# Format: [+][src-port]@[src-ip]/[dev],[tgt-port]@tgt-ip/[tgt-mac]. "+" is the
+# extended format with sequence numbers and log levels; dev may be a MAC.
+options netconsole netconsole="+{{ sys_netconsole_port }}@/{{ sys_netconsole_local_mac | lower }},{{ sys_netconsole_port }}@{{ sys_netconsole_remote_ip }}/{{ sys_netconsole_remote_mac | lower }}"

@@ -1,0 +1,17 @@
+# Managed by Ansible, do not edit.
+[Unit]
+Description=Netconsole receiver (UDP {{ sys_netconsole_port }})
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/socat -u UDP4-RECV:{{ sys_netconsole_port }},reuseaddr STDOUT
+StandardOutput=journal
+SyslogIdentifier={{ sys_netconsole_receiver_identifier }}
+DynamicUser=yes
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

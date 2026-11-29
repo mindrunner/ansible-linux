@@ -1,0 +1,39 @@
+---
+argument_specs:
+  main:
+    short_description: Sends kernel messages to another host over UDP, or receives them
+    options:
+      sys_netconsole_mode:
+        type: str
+        required: true
+        choices:
+          - sender
+          - receiver
+        description:
+          - V(sender) loads the netconsole module, which sends every kernel message to O(sys_netconsole_remote_ip).
+          - V(receiver) runs a socat unit that writes the messages it receives into the journal.
+      sys_netconsole_port:
+        type: int
+        default: 6666
+        description: UDP port, the same on both sides.
+      sys_netconsole_local_mac:
+        type: str
+        default: ""
+        description:
+          - Sender only, required there. MAC address of the network card that sends.
+          - The card is picked by its address, not its name, so a renamed interface does not stop netconsole.
+          - The kernel takes the card's own IP address as the source. Picking the card by its MAC address needs a recent kernel, see the README.
+      sys_netconsole_remote_ip:
+        type: str
+        default: ""
+        description: Sender only, required there. IPv4 address of the receiver.
+      sys_netconsole_remote_mac:
+        type: str
+        default: ""
+        description:
+          - Sender only. MAC address of the receiver, or of the gateway when the receiver is in another network.
+          - Empty sends to the broadcast address.
+      sys_netconsole_receiver_identifier:
+        type: str
+        default: netconsole
+        description: Receiver only. Journal identifier of the messages, for C(journalctl -t).

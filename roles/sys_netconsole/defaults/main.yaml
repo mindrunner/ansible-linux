@@ -1,0 +1,6 @@
+---
+sys_netconsole_port: 6666
+sys_netconsole_local_mac: ""
+sys_netconsole_remote_ip: ""
+sys_netconsole_remote_mac: ""
+sys_netconsole_receiver_identifier: netconsole
