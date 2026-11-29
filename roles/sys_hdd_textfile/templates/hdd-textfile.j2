@@ -1,0 +1,44 @@
+#!/bin/bash
+# Managed by Ansible, do not edit.
+# Writes spin state (1 = active, 0 = standby) and temperature of the array
+# HDDs as Prometheus metrics. `smartctl -n standby` returns before touching a
+# drive in standby and sets exit bit 1, so a sleeping drive is never woken;
+# it reports state 0 and gets no temperature sample. Bit 1 is also set when
+# the device cannot be opened, which reports as 0 as well.
+set -uo pipefail
+dir={{ sys_hdd_textfile_dir }}
+mkdir -p -m755 "$dir"
+tmp=$(mktemp "$dir/.hdparm.XXXXXX") || exit 1
+trap 'rm -f "$tmp"' EXIT
+
+states=()
+temps=()
+for drive in {{ sys_hdd_textfile_drives | join(' ') }}; do
+  out=$(smartctl -n standby -l scttempsts "/dev/${drive}" 2>/dev/null)
+  rc=$?
+  if (( rc & 2 )); then
+    states+=("hdparm_disk_state{device=\"${drive}\"} 0")
+    continue
+  fi
+  states+=("hdparm_disk_state{device=\"${drive}\"} 1")
+  temp=$(awk '/Current Temperature:/ { print $3; exit }' <<<"$out")
+  if [[ "$temp" =~ ^[0-9]+$ ]]; then
+    temps+=("hdparm_disk_temp{device=\"${drive}\"} ${temp}")
+  fi
+done
+
+{% raw %}
+if ! {
+  echo "# HELP hdparm_disk_state Physical drive state (1 = active, 0 = standby)"
+  echo "# TYPE hdparm_disk_state gauge"
+  if (( ${#states[@]} )); then printf '%s\n' "${states[@]}"; fi
+  echo "# HELP hdparm_disk_temp Physical drive temperature in Celsius"
+  echo "# TYPE hdparm_disk_temp gauge"
+  if (( ${#temps[@]} )); then printf '%s\n' "${temps[@]}"; fi
+} > "$tmp"; then
+  exit 1
+fi
+{% endraw %}
+chmod 644 "$tmp"
+mv "$tmp" "$dir/hdparm.prom"
+trap - EXIT
