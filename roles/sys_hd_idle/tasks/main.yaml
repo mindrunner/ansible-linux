@@ -1,0 +1,73 @@
+---
+# Arch Linux reads the file from /etc/conf.d, Debian and Ubuntu from
+# /etc/default.
+- name: Choose the configuration file of the distribution
+  ansible.builtin.set_fact:
+    _sys_hd_idle_config: "{{ '/etc/conf.d/hd-idle' if ansible_facts['os_family'] == 'Archlinux' else '/etc/default/hd-idle' }}"
+
+# Arch Linux has hd-idle in the AUR only, so it has to be installed already.
+- name: Install hd-idle
+  ansible.builtin.package:
+    name: hd-idle
+    state: present
+  when: ansible_facts['os_family'] != 'Archlinux'
+
+# In check mode the unit of a first install is not there yet, and
+# systemd_service fails when it has to start a unit it cannot find.
+- name: Read the state of the unit
+  ansible.builtin.systemd_service:
+    name: hd-idle
+  register: _sys_hd_idle_unit
+
+- name: Configure hd-idle
+  ansible.builtin.template:
+    src: hd-idle.j2
+    dest: "{{ _sys_hd_idle_config }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart hd-idle
+
+# hd-idle 1.21 (Debian 13, Ubuntu 26.04) exits when START_HD_IDLE is false,
+# which the package sets, and its unit has Restart=always. So the start after
+# the package install runs into the start limit, and systemd refuses every
+# later start until the failed state is cleared.
+- name: Read the state of the unit after the install
+  ansible.builtin.systemd_service:
+    name: hd-idle
+  register: _sys_hd_idle_installed
+
+- name: Clear the failed state the package install left
+  ansible.builtin.command: systemctl reset-failed hd-idle.service  # noqa: command-instead-of-module
+  changed_when: true
+  when: _sys_hd_idle_installed.status.ActiveState | default('') == 'failed'
+
+- name: Enable and start hd-idle
+  ansible.builtin.systemd_service:
+    name: hd-idle
+    enabled: true
+    state: started
+  when: not ansible_check_mode or _sys_hd_idle_unit.status.LoadState != 'not-found'
+
+- name: Create the drop-in directories of the timers
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item.key }}.d"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ sys_hd_idle_window_timers | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Move the timers into the window
+  ansible.builtin.template:
+    src: maintenance-window.conf.j2
+    dest: "/etc/systemd/system/{{ item.key }}.d/maintenance-window.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ sys_hd_idle_window_timers | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  notify: Restart the timers in the window

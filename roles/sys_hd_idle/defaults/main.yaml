@@ -1,0 +1,4 @@
+---
+sys_hd_idle_timeout: 3600
+sys_hd_idle_log: /var/log/hd-idle.log
+sys_hd_idle_window_timers: {}
