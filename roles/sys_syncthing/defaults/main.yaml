@@ -1,0 +1,6 @@
+---
+sys_syncthing_manage_service: false
+sys_syncthing_open_ufw: false
+sys_syncthing_tailscale_serve: false
+sys_syncthing_gui_port: 8384
+sys_syncthing_tailnet_only: false
