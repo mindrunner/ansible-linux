@@ -1,0 +1,48 @@
+---
+# In check mode the unit of a first install is not there yet, and
+# systemd_service fails when it has to restart a unit it cannot find.
+- name: Read the state of the Docker unit
+  ansible.builtin.systemd_service:
+    name: docker.service
+  register: _sys_docker_unit
+
+- name: Look for the configuration directory
+  ansible.builtin.stat:
+    path: /etc/docker
+  register: _sys_docker_config_dir
+
+# The mode dockerd gives the directory when it creates it on its first start.
+- name: Create the configuration directory
+  ansible.builtin.file:
+    path: /etc/docker
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  when: not _sys_docker_config_dir.stat.exists
+
+- name: Read the daemon configuration
+  ansible.builtin.slurp:
+    src: /etc/docker/daemon.json
+  register: _sys_docker_daemon_file
+  failed_when: false
+
+# dockerd reads the settings, not the layout of the file. A file that holds
+# the same settings stays as it is, so Docker and its containers do not
+# restart for a change of whitespace or key order.
+- name: Write the daemon configuration
+  ansible.builtin.copy:
+    content: "{{ sys_docker_daemon_config | to_nice_json(indent=2, sort_keys=false) }}\n"
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+  when: >-
+    _sys_docker_daemon_file.content is not defined
+    or (_sys_docker_daemon_file.content | b64decode | from_json) != sys_docker_daemon_config
+  notify: Restart Docker
+
+# Roles after this one start containers. A restart at the end of the play
+# would stop them again.
+- name: Restart Docker now
+  ansible.builtin.meta: flush_handlers

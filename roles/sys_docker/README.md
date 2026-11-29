@@ -1,6 +1,6 @@
 # sys_docker
 
-Installs Docker Engine from the distribution's packages, together with the compose plugin. On Ubuntu the compose plugin comes from Docker's own apt repository, so the role adds that repository and its signing key first. On Debian the distribution's `docker-compose` package provides `docker compose`, and the role adds no repository. On Arch Linux the role installs `docker` and `docker-compose` with pacman and enables `docker.service`, which the Arch package leaves off.
+Installs Docker Engine from the distribution's packages, together with the compose plugin. On Ubuntu the compose plugin comes from Docker's own apt repository, so the role adds that repository and its signing key first. On Debian the distribution's `docker-compose` package provides `docker compose`, and the role adds no repository. On Arch Linux the role installs `docker` and `docker-compose` with pacman and enables `docker.service`, which the Arch package leaves off. If you give daemon settings, the role writes them to `/etc/docker/daemon.json` and restarts Docker when they change.
 
 ## Requirements
 
@@ -12,6 +12,7 @@ Nothing has to be set.
 
 - `sys_docker_packages`: the packages to install, if you want others than the default of your distribution.
 - `sys_docker_repo_enabled`: whether Docker's apt repository is added.
+- `sys_docker_daemon_config`: the settings of `/etc/docker/daemon.json` as a dictionary, for example the log driver. Empty leaves the file alone. The role compares settings, not text, so a file with the same settings in another layout is left alone.
 
 `ansible-doc -t role mindrunner.linux.sys_docker` lists the variables.
 
@@ -23,4 +24,7 @@ Nothing has to be set.
   become: true
   roles:
     - role: mindrunner.linux.sys_docker
+      vars:
+        sys_docker_daemon_config:
+          log-driver: journald
 ```

@@ -38,3 +38,14 @@ argument_specs:
         type: str
         default: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}"
         description: Architecture of the repository entry, in dpkg terms. The default is derived from the fact C(architecture).
+      sys_docker_daemon_config:
+        type: dict
+        default: {}
+        description:
+          - >-
+            Settings of C(/etc/docker/daemon.json), for example V({"log-driver": "journald"}). The role writes them as JSON in the order of
+            the dictionary.
+          - >-
+            The role compares the settings with those in the file and writes the file only when they differ. A change restarts Docker, and
+            with it every container.
+          - Empty leaves the file alone.

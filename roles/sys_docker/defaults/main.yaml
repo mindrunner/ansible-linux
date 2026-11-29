@@ -20,3 +20,4 @@ sys_docker_install_recommends: "{{ ansible_facts['distribution'] != 'Debian' }}"
 # Only the Ubuntu package list takes a package from Docker's repository.
 sys_docker_repo_enabled: "{{ ansible_facts['distribution'] == 'Ubuntu' }}"
 sys_docker_repo_architecture: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}"
+sys_docker_daemon_config: {}
