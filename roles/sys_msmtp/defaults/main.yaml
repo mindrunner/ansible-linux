@@ -1,0 +1,17 @@
+---
+sys_msmtp_distribution_packages:
+  Debian:
+    - msmtp-mta
+  Archlinux:
+    - msmtp-mta
+sys_msmtp_packages: "{{ sys_msmtp_distribution_packages[ansible_facts['os_family']] }}"
+sys_msmtp_defaults:
+  auth: true
+  tls: true
+  tls_trust_file: /etc/ssl/certs/ca-certificates.crt
+sys_msmtp_default_account: "{{ sys_msmtp_accounts[0].account }}"
+sys_msmtp_aliases: {}
+sys_msmtp_config_owner: root
+sys_msmtp_config_group: root
+sys_msmtp_config_mode: "0600"
+sys_msmtp_test_mail_recipients: []

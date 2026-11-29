@@ -1,0 +1,18 @@
+{% macro value(v) %}{{ ('on' if v else 'off') if v is boolean else v }}{% endmacro %}
+# Managed by Ansible, do not edit.
+defaults
+{% for key, setting in sys_msmtp_defaults.items() %}
+{{ key }} {{ value(setting) }}
+{% endfor %}
+{% for account in sys_msmtp_accounts %}
+
+account {{ account.account }}
+{% for key, setting in account.items() if key != 'account' %}
+{{ key }} {{ value(setting) }}
+{% endfor %}
+{% endfor %}
+
+account default : {{ sys_msmtp_default_account }}
+{% if sys_msmtp_aliases | length > 0 %}
+aliases /etc/aliases
+{% endif %}

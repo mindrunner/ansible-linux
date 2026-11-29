@@ -1,0 +1,10 @@
+---
+- name: Send a test mail
+  ansible.builtin.command:
+    argv: "{{ ['msmtp', '--'] + sys_msmtp_test_mail_recipients }}"
+    stdin: |
+      Subject: msmtp test mail from {{ inventory_hostname }}
+
+      The msmtp configuration of {{ inventory_hostname }} has changed.
+  changed_when: true
+  when: sys_msmtp_test_mail_recipients | length > 0
