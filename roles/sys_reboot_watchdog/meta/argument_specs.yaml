@@ -1,0 +1,13 @@
+---
+argument_specs:
+  main:
+    short_description: Resets the machine when a reboot hangs after the services are stopped
+    options:
+      sys_reboot_watchdog_sec:
+        type: str
+        default: 2min
+        description:
+          - Time the final phase of a reboot gets, after all services are stopped, before the hardware watchdog resets the board.
+          - systemd's own default is 10min.
+          - Write it the way C(systemctl show -p RebootWatchdogUSec) prints it, such as V(2min) or V(30s), because the role compares the two after the change.
+          - See C(RebootWatchdogSec=) in systemd-system.conf(5).
