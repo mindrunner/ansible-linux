@@ -1,0 +1,10 @@
+# Managed by Ansible, do not edit.
+[Unit]
+Description=Export HDD spin state and temperature every {{ sys_hdd_textfile_interval }}
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec={{ sys_hdd_textfile_interval }}
+
+[Install]
+WantedBy=timers.target

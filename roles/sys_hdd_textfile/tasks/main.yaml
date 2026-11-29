@@ -1,0 +1,34 @@
+---
+# In check mode the timer of a first install is not there yet.
+- name: Read the state of the timer
+  ansible.builtin.systemd_service:
+    name: hdd-textfile.timer
+  register: _sys_hdd_textfile_unit
+
+- name: Install the script
+  ansible.builtin.template:
+    src: hdd-textfile.j2
+    dest: /usr/local/bin/hdd-textfile
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the service and the timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - hdd-textfile.service
+    - hdd-textfile.timer
+  notify: Restart the hdd-textfile timer
+
+- name: Enable and start the timer
+  ansible.builtin.systemd_service:
+    name: hdd-textfile.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode or _sys_hdd_textfile_unit.status.LoadState != 'not-found'

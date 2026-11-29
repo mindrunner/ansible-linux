@@ -1,0 +1,7 @@
+---
+- name: Restart the hdd-textfile timer
+  ansible.builtin.systemd_service:
+    name: hdd-textfile.timer
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode or _sys_hdd_textfile_unit.status.LoadState != 'not-found'
