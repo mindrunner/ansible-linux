@@ -4,5 +4,5 @@ Some values are the same for every role on a host. They have collection-wide nam
 
 | Variable | Type | Default | Meaning | Read by |
 |---|---|---|---|---|
-| `host_ssh_port` | int | `22` | Port of the SSH server. | `sys_sshd` |
+| `host_ssh_port` | int | `22` | Port of the SSH server. | `sys_sshd`, `sys_ufw` |
 | `host_textfile_dir` | path | `/var/lib/alloy/textcollector`, the directory of `ops_alloy` | Directory of the Prometheus textfile collector, where roles write their `.prom` files. | `sys_io_accounting`, `sys_xfs_quota` |
