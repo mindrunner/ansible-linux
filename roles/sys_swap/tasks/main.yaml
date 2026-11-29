@@ -1,0 +1,124 @@
+---
+- name: Check the settings
+  ansible.builtin.assert:
+    that:
+      - sys_swap_path is string
+      - sys_swap_path is match("^/\S+$")
+      - sys_swap_size_mb is integer
+      - sys_swap_size_mb is not boolean
+      - sys_swap_size_mb | int > 0
+      - sys_swap_swappiness is integer
+      - sys_swap_swappiness is not boolean
+      - sys_swap_swappiness | int >= 0
+      - sys_swap_swappiness | int <= 100
+    fail_msg: >-
+      sys_swap_path must be an absolute, whitespace-free path; sys_swap_size_mb
+      must be a positive integer; sys_swap_swappiness must be an integer from 0 to 100.
+    quiet: true
+
+# The file is built under a temporary name and moved in place at the end, so
+# an interrupted run never leaves a half-made file at the real path.
+- name: Choose the temporary path
+  ansible.builtin.set_fact:
+    _sys_swap_temp_path: "{{ sys_swap_path }}.ansible.tmp"
+
+- name: Check for an existing swap file
+  ansible.builtin.stat:
+    path: "{{ sys_swap_path }}"
+  register: _sys_swap_stat
+
+- name: Refuse to resize an existing swap file
+  ansible.builtin.assert:
+    that:
+      - not _sys_swap_stat.stat.exists or _sys_swap_stat.stat.size | int == (sys_swap_size_mb | int) * 1024 * 1024
+    fail_msg: >-
+      {{ sys_swap_path }} already exists with a different size. Resize it
+      manually after disabling swap; this role will not destructively recreate it.
+
+- name: Read the active swap devices
+  ansible.builtin.command:
+    cmd: swapon --show=NAME --noheadings --raw
+  register: _sys_swap_active
+  changed_when: false
+  check_mode: false
+
+- name: Read the signature of the swap file
+  ansible.builtin.command:
+    cmd: "blkid -o value -s TYPE {{ sys_swap_path }}"
+  register: _sys_swap_type
+  changed_when: false
+  check_mode: false
+  failed_when: _sys_swap_type.rc not in [0, 2]
+
+- name: Refuse to overwrite an existing file that is not swap
+  ansible.builtin.assert:
+    that:
+      - not _sys_swap_stat.stat.exists or _sys_swap_type.stdout | trim == "swap"
+    fail_msg: >-
+      {{ sys_swap_path }} existed before this run but is not formatted as swap.
+      Refusing to overwrite it.
+
+- name: Remove the temporary file of an interrupted run
+  ansible.builtin.file:
+    path: "{{ _sys_swap_temp_path }}"
+    state: absent
+  when: not _sys_swap_stat.stat.exists
+
+- name: Allocate the temporary file
+  ansible.builtin.command:
+    cmd: "fallocate -l {{ sys_swap_size_mb | int }}M {{ _sys_swap_temp_path }}"
+  changed_when: true
+  when: not _sys_swap_stat.stat.exists
+
+# Check mode allocates nothing, so there is no file to change on a new host.
+- name: Restrict the permissions of the temporary file
+  ansible.builtin.file:
+    path: "{{ _sys_swap_temp_path }}"
+    owner: root
+    group: root
+    mode: "0600"
+  when:
+    - not _sys_swap_stat.stat.exists
+    - not ansible_check_mode
+
+- name: Format the temporary file as swap
+  ansible.builtin.command:
+    cmd: "mkswap {{ _sys_swap_temp_path }}"
+  changed_when: true
+  when: not _sys_swap_stat.stat.exists
+
+- name: Move the swap file in place
+  ansible.builtin.command:
+    cmd: "mv -- {{ _sys_swap_temp_path }} {{ sys_swap_path }}"
+    creates: "{{ sys_swap_path }}"
+  when: not _sys_swap_stat.stat.exists
+
+- name: Restrict the permissions of the swap file
+  ansible.builtin.file:
+    path: "{{ sys_swap_path }}"
+    owner: root
+    group: root
+    mode: "0600"
+  when: _sys_swap_stat.stat.exists or not ansible_check_mode
+
+- name: Turn on the swap file
+  ansible.builtin.command:
+    cmd: "swapon {{ sys_swap_path }}"
+  changed_when: true
+  when: sys_swap_path not in _sys_swap_active.stdout_lines
+
+- name: Add the swap file to fstab
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    regexp: "^{{ sys_swap_path | regex_escape() }}\\s+none\\s+swap\\s+"
+    line: "{{ sys_swap_path }} none swap sw 0 0"
+    create: true
+    mode: "0644"
+
+- name: Set vm.swappiness
+  ansible.posix.sysctl:
+    name: vm.swappiness
+    value: "{{ sys_swap_swappiness | int }}"
+    state: present
+    sysctl_file: /etc/sysctl.d/99-swapfile.conf
+    reload: true

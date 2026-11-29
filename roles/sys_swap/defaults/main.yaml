@@ -1,0 +1,4 @@
+---
+sys_swap_path: /swapfile
+sys_swap_size_mb: 1024
+sys_swap_swappiness: 60
