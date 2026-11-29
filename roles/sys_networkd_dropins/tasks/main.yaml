@@ -1,0 +1,23 @@
+---
+- name: Create the drop-in directories
+  ansible.builtin.file:
+    path: "/etc/systemd/network/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ sys_networkd_dropins_files.keys() | map('dirname') | unique | list }}"
+
+- name: Write the drop-ins
+  ansible.builtin.copy:
+    dest: "/etc/systemd/network/{{ item.key }}"
+    content: "{{ item.value }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ sys_networkd_dropins_files | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  notify:
+    - Reload networkd
+    - Rebuild the initramfs with the networkd configuration
