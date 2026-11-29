@@ -1,0 +1,13 @@
+# Managed by Ansible, do not edit.
+services:
+  dl:
+    build: .
+    restart: always
+{% if app_dl_network_mode | length > 0 %}
+    network_mode: {{ app_dl_network_mode }}
+{% endif %}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./data:/srv
+    environment:
+      - "TZ={{ app_dl_timezone }}"

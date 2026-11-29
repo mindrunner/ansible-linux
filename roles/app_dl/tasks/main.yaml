@@ -1,0 +1,59 @@
+---
+- name: Create the project directory
+  ansible.builtin.file:
+    path: "{{ app_dl_dir }}"
+    state: directory
+    owner: "{{ app_dl_user }}"
+    group: "{{ app_dl_group }}"
+    mode: "0755"
+  register: _app_dl_dir
+
+- name: Create the data directories
+  ansible.builtin.file:
+    path: "{{ app_dl_dir }}/{{ item }}"
+    state: directory
+    owner: "{{ app_dl_user }}"
+    group: "{{ app_dl_group }}"
+    mode: "0755"
+  loop: "{{ ['data'] + app_dl_data_dirs | map('regex_replace', '^', 'data/') | list }}"
+
+# Caddy reads the Caddyfile only when it starts.
+- name: Write the Caddyfile
+  ansible.builtin.template:
+    src: Caddyfile.j2
+    dest: "{{ app_dl_dir }}/Caddyfile"
+    owner: "{{ app_dl_user }}"
+    group: "{{ app_dl_group }}"
+    mode: "0644"
+  notify: Restart dl
+
+# Compose builds the image only when it is missing, so a new Dockerfile
+# needs a build of its own.
+- name: Write the Dockerfile
+  ansible.builtin.template:
+    src: Dockerfile.j2
+    dest: "{{ app_dl_dir }}/Dockerfile"
+    owner: "{{ app_dl_user }}"
+    group: "{{ app_dl_group }}"
+    mode: "0644"
+  notify: Rebuild dl
+
+- name: Write the Compose file
+  ansible.builtin.template:
+    src: docker-compose.yaml.j2
+    dest: "{{ app_dl_dir }}/docker-compose.yaml"
+    owner: "{{ app_dl_user }}"
+    group: "{{ app_dl_group }}"
+    mode: "0644"
+
+# In check mode the project directory of a first install is not created, and
+# Compose has nothing to read.
+- name: Start dl
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_dl_dir }}"
+    files:
+      - docker-compose.yaml
+    state: present
+    build: policy
+    remove_orphans: true
+  when: not (ansible_check_mode and _app_dl_dir is changed)

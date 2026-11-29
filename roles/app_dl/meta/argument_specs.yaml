@@ -1,0 +1,66 @@
+---
+argument_specs:
+  main:
+    short_description: Serves files over HTTP with Caddy, with basic auth for downloads and WebDAV uploads
+    options:
+      app_dl_dir:
+        type: path
+        default: /opt/dl
+        description:
+          - Directory of the Compose project, with the Caddyfile, the Dockerfile and the Compose file.
+          - The files are served from its subdirectory C(data). The name of the directory is the name of the Compose project.
+      app_dl_user:
+        type: str
+        default: root
+        description: Owner of the project directory, its files and the data directory.
+      app_dl_group:
+        type: str
+        default: root
+        description: Group of the project directory, its files and the data directory.
+      app_dl_data_dirs:
+        type: list
+        elements: str
+        default: []
+        description:
+          - Directories to create below C(data), relative to it.
+          - A WebDAV PUT does not create missing directories, so an upload can only go into a directory that exists.
+      app_dl_caddy_version:
+        type: str
+        default: 2.11.9
+        description:
+          - Caddy version. The image is built from the official images C(caddy:<version>-builder) and C(caddy:<version>).
+          - A change rebuilds the image and recreates the container.
+      app_dl_webdav_version:
+        type: str
+        default: v0.0.0-20260127042217-fa2f366b0d75
+        description:
+          - Go module version of C(github.com/mholt/caddy-webdav) that xcaddy builds into Caddy.
+          - The module has no releases, so the version is a Go pseudo-version of a commit.
+      app_dl_network_mode:
+        type: str
+        default: ""
+        description:
+          - Network mode of the container, for example V(host) to listen on port 80 of the host.
+          - >-
+            An empty string leaves the Compose default, a network of the project that publishes no port. Then another container on that
+            network has to reach it.
+      app_dl_timezone:
+        type: str
+        default: UTC
+        description: Time zone of the container, as the environment variable C(TZ).
+      app_dl_download_user:
+        type: str
+        default: dl
+        description: User name for downloads.
+      app_dl_download_htpasswd:
+        type: str
+        required: true
+        description: Bcrypt hash of the download password, as C(caddy hash-password) prints it.
+      app_dl_upload_user:
+        type: str
+        default: upload
+        description: User name for uploads with HTTP PUT.
+      app_dl_upload_htpasswd:
+        type: str
+        required: true
+        description: Bcrypt hash of the upload password, as C(caddy hash-password) prints it.
