@@ -10,7 +10,7 @@ argument_specs:
       ops_telegraf_influxdb_port:
         type: int
         default: 8086
-        description: Port of the InfluxDB listener, where a validator sends its metrics.
+        description: Port of the InfluxDB listener, where programs send their metrics.
       ops_telegraf_prometheus_address:
         type: str
         default: 127.0.0.1

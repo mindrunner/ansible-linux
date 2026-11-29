@@ -45,5 +45,5 @@ The credentials end up in `.env` in the project directory, which only the owner 
           - hostnames:
               - node1.example.com
             config: |
-              reverse_proxy 127.0.0.1:8899
+              reverse_proxy 127.0.0.1:8080
 ```

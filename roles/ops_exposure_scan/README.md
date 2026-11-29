@@ -20,7 +20,7 @@ On the scanner:
 On a target, read by the scanner from the target's variables:
 
 - `sys_ufw_ports`, `sys_ufw_docker_allow` entries without a source, and the SSH port unless `sys_ufw_ssh_public_enabled` is off: the allowed ports.
-- `ops_exposure_scan_extra_allow`: more allowed ports, as a list of `{proto: tcp, port_from: 8000, port_to: 8020}`.
+- `ops_exposure_scan_extra_allow`: more allowed ports, as a list of `{proto: udp, port_from: 60000, port_to: 61000}`.
 - `ops_exposure_scan_addresses`: the addresses to scan. The default is `ansible_host`. Add the IPv6 address here.
 - `ops_exposure_scan_dns`: names that are resolved at scan time, for hosts with changing addresses.
 - `ops_exposure_scan_scanner`: the scanner of this host, for the `trigger` entry point.

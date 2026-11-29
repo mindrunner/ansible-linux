@@ -55,7 +55,7 @@ argument_specs:
           config:
             type: str
             description:
-              - Directives of the site block in Caddyfile syntax, such as V(reverse_proxy 127.0.0.1:8899).
+              - Directives of the site block in Caddyfile syntax, such as V(reverse_proxy 127.0.0.1:8080).
               - The role writes them into the block as they are. In a DNS challenge mode it puts the TLS settings in front of them.
       app_caddy_tls_mode:
         type: str

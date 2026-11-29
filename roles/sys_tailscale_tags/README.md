@@ -29,7 +29,7 @@ In check mode the role makes no API call and reports nothing.
       vars:
         sys_tailscale_tags_wanted:
           - server
-          - validator
+          - web
         sys_tailscale_tags_api_key: "{{ vault_tailscale_oauth_secret }}"
         sys_tailscale_tags_oauth_owner_tag: tag-owner
 ```
