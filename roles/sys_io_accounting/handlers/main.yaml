@@ -1,0 +1,11 @@
+---
+- name: Reload systemd for IO accounting
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: Restart the cgroup-io-textfile timer
+  ansible.builtin.systemd_service:
+    name: cgroup-io-textfile.timer
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode or _sys_io_accounting_timer.status.LoadState != 'not-found'

@@ -1,0 +1,25 @@
+---
+argument_specs:
+  main:
+    short_description: Exports per-cgroup disk IO of one device as Prometheus metrics
+    description:
+      - Turns on IO accounting down to each login session and writes the bytes every cgroup read from and wrote to one device into a textfile collector.
+    options:
+      sys_io_accounting_mount:
+        type: path
+        required: true
+        description:
+          - A mount point on the device to watch, such as V(/srv). The metrics cover the whole device behind it.
+          - The file system has to sit on a whole device, such as a RAID or an LVM volume.
+          - The kernel counts a partition's IO under its disk, so a partition gives no series.
+      sys_io_accounting_textfile_dir:
+        type: path
+        default: "{{ host_textfile_dir | default('/var/lib/alloy/textcollector') }}"
+        description:
+          - Directory of the Prometheus textfile collector. The role does not create it.
+          - The default is the shared variable C(host_textfile_dir), see C(docs/shared-variables.md) of the collection.
+          - Without it the default is the directory of C(mindrunner.linux.ops_alloy).
+      sys_io_accounting_interval:
+        type: str
+        default: 1min
+        description: Time between two exports, as a systemd time span.
