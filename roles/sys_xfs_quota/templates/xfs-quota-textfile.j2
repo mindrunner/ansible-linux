@@ -1,0 +1,26 @@
+#!/bin/bash
+# Managed by Ansible, do not edit.
+# Writes per-project block usage and limits of {{ sys_xfs_quota_mount }} as Prometheus metrics.
+# `report -p -b -N`: project, used, soft, hard (1 KiB blocks), warn, grace. Limit 0 = none.
+set -euo pipefail
+dir={{ sys_xfs_quota_textfile_dir }}
+mkdir -p -m755 "$dir"
+tmp=$(mktemp "$dir/.xfs_quota.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+{
+  echo "# HELP node_xfs_project_used_bytes Space used by an XFS quota project."
+  echo "# TYPE node_xfs_project_used_bytes gauge"
+  echo "# HELP node_xfs_project_soft_limit_bytes Soft block limit of an XFS quota project (0 = none)."
+  echo "# TYPE node_xfs_project_soft_limit_bytes gauge"
+  echo "# HELP node_xfs_project_hard_limit_bytes Hard block limit of an XFS quota project (0 = none)."
+  echo "# TYPE node_xfs_project_hard_limit_bytes gauge"
+  xfs_quota -x -c 'report -p -b -N' {{ sys_xfs_quota_mount }} | awk -v m={{ sys_xfs_quota_mount }} 'NF >= 4 {
+    p = $1
+    printf "node_xfs_project_used_bytes{mountpoint=\"%s\",project=\"%s\"} %d\n", m, p, $2 * 1024
+    printf "node_xfs_project_soft_limit_bytes{mountpoint=\"%s\",project=\"%s\"} %d\n", m, p, $3 * 1024
+    printf "node_xfs_project_hard_limit_bytes{mountpoint=\"%s\",project=\"%s\"} %d\n", m, p, $4 * 1024
+  }'
+} > "$tmp"
+chmod 644 "$tmp"
+mv "$tmp" "$dir/xfs_quota.prom"
+trap - EXIT
