@@ -1,0 +1,32 @@
+---
+# Debian and Ubuntu call the unit smartmontools, Arch Linux smartd.
+- name: Choose the name of the unit
+  ansible.builtin.set_fact:
+    _sys_smartd_service: "{{ 'smartd' if ansible_facts['os_family'] == 'Archlinux' else 'smartmontools' }}"
+
+- name: Install smartmontools
+  ansible.builtin.package:
+    name: smartmontools
+    state: present
+
+# In check mode the unit of a first install is not there yet.
+- name: Read the state of the unit
+  ansible.builtin.systemd_service:
+    name: "{{ _sys_smartd_service }}"
+  register: _sys_smartd_unit
+
+- name: Write the smartd configuration
+  ansible.builtin.template:
+    src: smartd.conf.j2
+    dest: /etc/smartd.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart smartd
+
+- name: Enable and start smartd
+  ansible.builtin.systemd_service:
+    name: "{{ _sys_smartd_service }}"
+    enabled: true
+    state: started
+  when: not ansible_check_mode or _sys_smartd_unit.status.LoadState != 'not-found'

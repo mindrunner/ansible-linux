@@ -1,0 +1,12 @@
+---
+sys_smartd_email: ""
+sys_smartd_devices: DEVICESCAN
+sys_smartd_all_attributes: true
+sys_smartd_auto_offline: true
+sys_smartd_auto_save: true
+sys_smartd_standby_skip: true
+sys_smartd_temp_diff: 4
+sys_smartd_temp_warn: 45
+sys_smartd_temp_crit: 50
+sys_smartd_schedule: S/../.././02|L/../../6/03
+sys_smartd_device_overrides: []
