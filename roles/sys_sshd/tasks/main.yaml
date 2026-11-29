@@ -1,0 +1,34 @@
+---
+- name: Choose the names of the distribution
+  ansible.builtin.set_fact:
+    _sys_sshd_service: "{{ 'sshd' if ansible_facts['os_family'] == 'Archlinux' else 'ssh' }}"
+    _sys_sshd_sftp_server: "{{ '/usr/lib/ssh/sftp-server' if ansible_facts['os_family'] == 'Archlinux' else '/usr/lib/openssh/sftp-server' }}"
+
+# In check mode the unit of a first install is not there yet, and
+# systemd_service fails when it has to start a unit it cannot find.
+- name: Read the state of the unit
+  ansible.builtin.systemd_service:
+    name: "{{ _sys_sshd_service }}"
+  register: _sys_sshd_unit
+
+- name: Install the OpenSSH server
+  ansible.builtin.package:
+    name: "{{ 'openssh' if ansible_facts['os_family'] == 'Archlinux' else 'openssh-server' }}"
+    state: present
+
+- name: Write the sshd configuration
+  ansible.builtin.template:
+    src: sshd_config.j2
+    dest: /etc/ssh/sshd_config
+    owner: root
+    group: root
+    mode: "0644"
+    validate: sshd -t -f %s
+  notify: Restart sshd
+
+- name: Enable and start sshd
+  ansible.builtin.systemd_service:
+    name: "{{ _sys_sshd_service }}"
+    enabled: true
+    state: started
+  when: not ansible_check_mode or _sys_sshd_unit.status.LoadState != 'not-found'

@@ -1,0 +1,100 @@
+---
+argument_specs:
+  main:
+    short_description: Writes the configuration of the OpenSSH server
+    description:
+      - Replaces C(/etc/ssh/sshd_config) with a file built from the variables, checks it with C(sshd -t) and restarts sshd when it changed.
+    options:
+      sys_sshd_port:
+        type: int
+        default: "{{ host_ssh_port | default(22) }}"
+        description:
+          - Port sshd listens on, C(Port).
+          - The default is the shared variable C(host_ssh_port), see C(docs/shared-variables.md) of the collection, and without it V(22).
+          - C(mindrunner.linux.sys_ufw) reads the same variable for its SSH rule.
+      sys_sshd_address_family:
+        type: str
+        default: any
+        description: Address families sshd listens on, C(AddressFamily).
+        choices:
+          - any
+          - inet
+          - inet6
+      sys_sshd_log_level:
+        type: str
+        default: INFO
+        description: C(LogLevel) of sshd, such as V(INFO) or V(VERBOSE). V(VERBOSE) logs the fingerprint of the key of each login.
+      sys_sshd_permit_root_login:
+        type: str
+        default: prohibit-password
+        description: C(PermitRootLogin).
+        choices:
+          - 'yes'
+          - 'no'
+          - prohibit-password
+          - forced-commands-only
+      sys_sshd_pubkey_authentication:
+        type: bool
+        default: true
+        description: C(PubkeyAuthentication).
+      sys_sshd_password_authentication:
+        type: bool
+        default: false
+        description: C(PasswordAuthentication).
+      sys_sshd_kbd_interactive_authentication:
+        type: bool
+        default: false
+        description: C(KbdInteractiveAuthentication), the challenge-response login of PAM.
+      sys_sshd_use_pam:
+        type: bool
+        default: true
+        description: C(UsePAM).
+      sys_sshd_x11_forwarding:
+        type: bool
+        default: false
+        description: C(X11Forwarding).
+      sys_sshd_allow_agent_forwarding:
+        type: bool
+        default: true
+        description: C(AllowAgentForwarding).
+      sys_sshd_allow_tcp_forwarding:
+        type: bool
+        default: true
+        description: C(AllowTcpForwarding).
+      sys_sshd_gateway_ports:
+        type: bool
+        default: false
+        description: C(GatewayPorts). If V(true), remote port forwardings listen on all addresses, not only on the loopback interface.
+      sys_sshd_print_motd:
+        type: bool
+        default: false
+        description: C(PrintMotd).
+      sys_sshd_client_alive_interval:
+        type: int
+        default: 0
+        description:
+          - Seconds after which sshd checks an idle client, C(ClientAliveInterval).
+          - V(0) leaves both client alive settings out of the file.
+      sys_sshd_client_alive_count_max:
+        type: int
+        default: 3
+        description: Unanswered checks before sshd drops the client, C(ClientAliveCountMax). Used only when O(sys_sshd_client_alive_interval) is above V(0).
+      sys_sshd_login_grace_time:
+        type: int
+        default: 30
+        description: Seconds a client has to log in, C(LoginGraceTime).
+      sys_sshd_max_startups:
+        type: str
+        default: 10:30:60
+        description: C(MaxStartups), as V(start:rate:full) for unauthenticated connections.
+      sys_sshd_permit_user_environment:
+        type: bool
+        default: false
+        description: C(PermitUserEnvironment).
+      sys_sshd_allow_users:
+        type: list
+        default: []
+        description:
+          - Accounts that may log in, C(AllowUsers).
+          - Empty leaves C(AllowUsers) out, so every account may log in.
+        elements: str
