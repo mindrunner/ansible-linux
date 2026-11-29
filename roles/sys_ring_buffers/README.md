@@ -12,7 +12,7 @@ Nothing has to be set.
 
 - `sys_ring_buffers_interfaces`: set it if you want other sizes or only some interfaces. Each item names one interface with its sizes, like `{ interface: eth0, rx: 4096, tx: 4096 }`.
 
-`ansible-doc -t role mindrunner.solana.sys_ring_buffers` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_ring_buffers` lists the variables.
 
 ## Example
 
@@ -21,5 +21,5 @@ Nothing has to be set.
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_ring_buffers
+    - role: mindrunner.linux.sys_ring_buffers
 ```

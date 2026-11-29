@@ -12,7 +12,7 @@ Runs on Ubuntu 24.04 and 26.04 and on Debian 13.
 
 A unit that is missing on the host does not fail the role, but systemd still masks its name. Every other error fails the role.
 
-`ansible-doc -t role mindrunner.solana.sys_disable_services` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_disable_services` lists the variables.
 
 ## Example
 
@@ -21,7 +21,7 @@ A unit that is missing on the host does not fail the role, but systemd still mas
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_disable_services
+    - role: mindrunner.linux.sys_disable_services
       vars:
         sys_disable_services_units:
           - cloud-init-hotplugd.socket

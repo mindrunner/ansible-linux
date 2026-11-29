@@ -15,7 +15,7 @@ Nothing has to be set.
 - `sys_cpupower_governor`: the governor you want. The default is `performance`.
 - `sys_cpupower_tuned_profile`: the profile for a running tuned daemon. The default is `latency-performance`. If you change the governor, pick a profile that sets the same one.
 
-`ansible-doc -t role mindrunner.solana.sys_cpupower` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_cpupower` lists the variables.
 
 ## Example
 
@@ -24,5 +24,5 @@ Nothing has to be set.
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_cpupower
+    - role: mindrunner.linux.sys_cpupower
 ```

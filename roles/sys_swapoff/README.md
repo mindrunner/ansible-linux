@@ -17,5 +17,5 @@ The role has no variables.
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_swapoff
+    - role: mindrunner.linux.sys_swapoff
 ```

@@ -11,7 +11,7 @@ Runs on Ubuntu 24.04 and 26.04 and on Debian 13. Unloading needs `rmmod` from th
 - `sys_modprobe_blacklist_modules`: the modules you want to blacklist. With the default, an empty list, the role changes nothing.
 - `sys_modprobe_blacklist_state`: set it to `absent` to delete the files of the listed modules. No module is loaded or unloaded in that case. The default is `present`.
 
-`ansible-doc -t role mindrunner.solana.sys_modprobe_blacklist` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_modprobe_blacklist` lists the variables.
 
 ## Example
 
@@ -20,7 +20,7 @@ Runs on Ubuntu 24.04 and 26.04 and on Debian 13. Unloading needs `rmmod` from th
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_modprobe_blacklist
+    - role: mindrunner.linux.sys_modprobe_blacklist
       vars:
         sys_modprobe_blacklist_modules:
           - pcspkr

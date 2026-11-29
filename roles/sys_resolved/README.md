@@ -13,7 +13,7 @@ Nothing has to be set. You will usually want to look at these:
 - `sys_resolved_dns`: the DNS servers. The default is Cloudflare's public resolver (`1.1.1.1`, `1.0.0.1`).
 - `sys_resolved_fallback_dns`: the fallback DNS servers, by default Google's public resolver (`8.8.8.8`, `8.8.4.4`).
 
-`ansible-doc -t role mindrunner.solana.sys_resolved` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_resolved` lists the variables.
 
 ## Example
 
@@ -22,7 +22,7 @@ Nothing has to be set. You will usually want to look at these:
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_resolved
+    - role: mindrunner.linux.sys_resolved
       vars:
         sys_resolved_dns:
           - 192.0.2.53

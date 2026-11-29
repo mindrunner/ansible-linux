@@ -18,7 +18,7 @@ The signing keys are those of Greg Kroah-Hartman, Linus Torvalds and Sasha Levin
 - `ops_kernel_build_storage_mode`: `local` keeps artifacts in `ops_kernel_build_local_storage_dir`, `remote` uploads them with HTTP PUT to `ops_kernel_build_upload_url`.
 - `ops_kernel_build_source_name`: the Debian source name of the packages. `sys_kernel_source_name` has to be the same.
 
-The store logins go into netrc files that only the build user can read, never into the script or onto the curl command line. `ansible-doc -t role mindrunner.solana.ops_kernel_build` lists all variables.
+The store logins go into netrc files that only the build user can read, never into the script or onto the curl command line. `ansible-doc -t role mindrunner.linux.ops_kernel_build` lists all variables.
 
 ## Example
 
@@ -27,7 +27,7 @@ The store logins go into netrc files that only the build user can read, never in
   hosts: buildhost
   become: true
   roles:
-    - role: mindrunner.solana.ops_kernel_build
+    - role: mindrunner.linux.ops_kernel_build
       vars:
         ops_kernel_build_user: builder
         ops_kernel_build_storage_mode: remote

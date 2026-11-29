@@ -6,7 +6,7 @@ The container mounts the host's root file system read-only, because cAdvisor rea
 
 ## Requirements
 
-Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. The host needs Docker 25 or newer with the compose plugin, for example from `mindrunner.solana.sys_docker`. Needs the `community.docker` collection.
+Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. The host needs Docker 25 or newer with the compose plugin, for example from `mindrunner.linux.sys_docker`. Needs the `community.docker` collection.
 
 The volumes assume Docker's default data directory, `/var/lib/docker`.
 
@@ -19,7 +19,7 @@ Nothing has to be set.
 - `ops_cadvisor_args`: arguments for cAdvisor. `--disable_metrics=...` cuts metric families you do not use.
 - `ops_cadvisor_dir`: the directory of the Compose project.
 
-`ansible-doc -t role mindrunner.solana.ops_cadvisor` lists the variables.
+`ansible-doc -t role mindrunner.linux.ops_cadvisor` lists the variables.
 
 ## Example
 
@@ -28,8 +28,8 @@ Nothing has to be set.
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_docker
-    - role: mindrunner.solana.ops_cadvisor
+    - role: mindrunner.linux.sys_docker
+    - role: mindrunner.linux.ops_cadvisor
       vars:
         ops_cadvisor_args:
           - --disable_metrics=percpu,sched,hugetlb,referenced_memory,cpu_topology,resctrl

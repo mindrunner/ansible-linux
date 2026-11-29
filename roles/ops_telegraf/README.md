@@ -18,7 +18,7 @@ Nothing has to be set. Both ports listen on 127.0.0.1 by default.
 
 The passwords go into `/etc/default/telegraf`, which only root can read. The configuration file refers to them as environment variables.
 
-`ansible-doc -t role mindrunner.solana.ops_telegraf` lists the variables.
+`ansible-doc -t role mindrunner.linux.ops_telegraf` lists the variables.
 
 ## Example
 
@@ -27,7 +27,7 @@ The passwords go into `/etc/default/telegraf`, which only root can read. The con
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.ops_telegraf
+    - role: mindrunner.linux.ops_telegraf
       vars:
         ops_telegraf_influxdb_outputs:
           - url: https://influxdb.example.com:8086

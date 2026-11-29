@@ -13,7 +13,7 @@ You have to set at least one time source. Both lists are empty by default, and t
 - `sys_chrony_preferred_servers`: NTP servers that chrony prefers over the pools.
 - `sys_chrony_pools`: NTP pools. If you want the public NTP pool, https://www.ntppool.org/en/use.html says which name to use.
 
-`ansible-doc -t role mindrunner.solana.sys_chrony` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_chrony` lists the variables.
 
 ## Example
 
@@ -22,7 +22,7 @@ You have to set at least one time source. Both lists are empty by default, and t
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_chrony
+    - role: mindrunner.linux.sys_chrony
       vars:
         sys_chrony_preferred_servers:
           - ntp1.example.com

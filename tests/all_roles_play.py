@@ -11,6 +11,6 @@ play = {
     "name": "Apply every role",
     "hosts": "localhost",
     "gather_facts": False,
-    "roles": [f"mindrunner.solana.{role}" for role in roles],
+    "roles": [f"mindrunner.linux.{role}" for role in roles],
 }
 json.dump([play], sys.stdout, indent=2)

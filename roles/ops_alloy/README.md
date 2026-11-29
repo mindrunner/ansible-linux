@@ -40,7 +40,7 @@ The textfile collector reads `/var/lib/alloy/textcollector` unless you change `o
 
 Docker's configuration is left alone. If your containers log through Docker's journald driver, their lines come in with the journal and get a `container` label.
 
-`ansible-doc -t role mindrunner.solana.ops_alloy` lists the variables.
+`ansible-doc -t role mindrunner.linux.ops_alloy` lists the variables.
 
 ## Example
 
@@ -49,7 +49,7 @@ Docker's configuration is left alone. If your containers log through Docker's jo
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.ops_alloy
+    - role: mindrunner.linux.ops_alloy
       vars:
         ops_alloy_external_labels:
           cluster: example

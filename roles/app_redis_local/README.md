@@ -16,7 +16,7 @@ Nothing has to be set.
 - `app_redis_local_port`: the port, 6379 by default.
 - `app_redis_local_save` and `app_redis_local_appendonly`: set them if you want Redis to persist its data after all.
 
-`ansible-doc -t role mindrunner.solana.app_redis_local` lists the variables.
+`ansible-doc -t role mindrunner.linux.app_redis_local` lists the variables.
 
 ## Example
 
@@ -25,7 +25,7 @@ Nothing has to be set.
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.app_redis_local
+    - role: mindrunner.linux.app_redis_local
       vars:
         app_redis_local_maxmemory: 1gb
 ```

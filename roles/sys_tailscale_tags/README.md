@@ -16,7 +16,7 @@ In check mode the role makes no API call and reports nothing.
 - `sys_tailscale_tags_api_key`: required. The API access token or the OAuth client secret. A value that starts with `tskey-client-` is treated as OAuth client secret.
 - `sys_tailscale_tags_oauth_owner_tag`: the tag the OAuth access token is requested for. You need it with an OAuth client secret.
 
-`ansible-doc -t role mindrunner.solana.sys_tailscale_tags` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_tailscale_tags` lists the variables.
 
 ## Example
 
@@ -25,7 +25,7 @@ In check mode the role makes no API call and reports nothing.
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_tailscale_tags
+    - role: mindrunner.linux.sys_tailscale_tags
       vars:
         sys_tailscale_tags_wanted:
           - server

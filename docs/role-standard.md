@@ -1,15 +1,12 @@
 # Role standard
 
-These rules apply to every role in the `mindrunner.solana` collection. We merge a role when it meets all of them, and the checklist at the end is there for the reviewer.
+These rules apply to every role in the `mindrunner.linux` collection. We merge a role when it meets all of them, and the checklist at the end is there for the reviewer.
 
 ## Scope
 
 A role can go into this collection if it works on one host with public sources only: distro packages, vendor package repositories and release downloads. It can't depend on a service that only one operator runs.
 
-Private infrastructure plugs in through variables that are off by default:
-
-- **Keys.** By default a keypair is read from a file on the host. If you run a key service, you set a fetch command instead.
-- **Binaries.** To install a binary you give a download URL with a checksum, or a file on the controller.
+Private infrastructure plugs in through variables that are off by default. To install a binary, for example, you give a download URL with a checksum, or a file on the controller.
 
 ## Collection layout
 
@@ -54,30 +51,17 @@ A role name starts with a prefix that says what the role manages.
 | `ops_` | Tooling around a running node: exporters, watchdogs, timers, housekeeping | `ops_alloy` |
 | `app_` | A service or tool that is installed and configured | `app_caddy` |
 
-`solana_common` is the one exception. It prepares a host for any Solana client.
-
 ### Variables
 
 Every variable a role defines starts with the full role name: `sys_ufw_ports`, `ops_alloy_version`. That covers `register` and `set_fact` names too. Internal ones take a leading underscore, as in `_sys_ufw_rules`. ansible-lint enforces the prefix with `var-naming[no-role-prefix]`.
 
 A switch for one feature is named `<role>_<feature>_enabled`. If a role can also uninstall, it has `<role>_state` with the values `present` and `absent`. There is no variable to switch off an entire role, because the playbook decides which roles run.
 
-### Shared variables
-
-Some values are the same for every role on a host, such as the account the validator runs under or the RPC endpoint used for transactions. These have collection-wide names with the prefix `solana_`. No role defines them. Each role maps them onto its own variable in `defaults/main.yaml`:
-
-```yaml
-ops_validator_info_user: "{{ solana_user | default('sol') }}"
-ops_validator_info_rpc_url: "{{ solana_rpc_url }}"
-```
-
-You set `solana_user` once and can still override it for one role. `docs/shared-variables.md` lists every shared variable, and a value only gets on that list when several roles have to agree on it.
-
 ## Defaults and argument specs
 
 `defaults/main.yaml` holds a value for every optional variable. The values are neutral: no hostname, domain, address, account or key of a real deployment. Put a comment next to a value only when the value needs a reason.
 
-`meta/argument_specs.yaml` describes every variable with its type, a description and its choices, and marks the ones without a default as `required: true`. Ansible checks a role's arguments against this file before the first task runs, and `ansible-doc -t role mindrunner.solana.<role>` prints it. It is the variable reference, so the README does not repeat it.
+`meta/argument_specs.yaml` describes every variable with its type, a description and its choices, and marks the ones without a default as `required: true`. Ansible checks a role's arguments against this file before the first task runs, and `ansible-doc -t role mindrunner.linux.<role>` prints it. It is the variable reference, so the README does not repeat it.
 
 ## Tasks
 
@@ -107,8 +91,6 @@ You set `solana_user` once and can still override it for one role. `docs/shared-
 - A file that holds a secret has mode `0600`, or `0640` with a dedicated group.
 - A systemd unit gets its secrets through `EnvironmentFile`, never through `Environment=`.
 - A secret never appears on a command line.
-- Key material is read inside a tmpfs scratch directory, and a trap deletes the directory on exit. Scripts get both from the shared include of `ops_key_scratch_sweep` and do not write their own.
-- A role that needs a keypair reads it from `<role>_keypair_path`, a file on the host. If `<role>_key_fetch_command` is set, the role's script fetches the key into the scratch directory instead, with `key_scratch_fetch` from the same include. The variable defaults to the shared `solana_key_fetch_command`, so you set the command once for all roles.
 
 ## External software
 
@@ -141,11 +123,11 @@ The tool versions are pinned in `tests/requirements.txt`. `meta/runtime.yml` nam
 
 The collection follows semantic versioning. A tag `vX.Y.Z` matches `version` in `galaxy.yml` and has an entry in `CHANGELOG.md`. Renaming or deleting a variable is a breaking change, and so is a default that behaves differently than before.
 
-To use the collection, pin a tag in your `requirements.yaml` and call roles by their full name, such as `mindrunner.solana.sys_ufw`:
+To use the collection, pin a tag in your `requirements.yaml` and call roles by their full name, such as `mindrunner.linux.sys_ufw`:
 
 ```yaml
 collections:
-  - name: git+https://github.com/mindrunner/ansible-solana.git
+  - name: git+https://github.com/mindrunner/ansible-linux.git
     type: git
     version: v1.2.0
 ```

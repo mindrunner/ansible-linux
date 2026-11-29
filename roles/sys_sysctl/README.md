@@ -13,7 +13,7 @@ Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. Needs the `ansib
 
 If you delete an item from the list, its line is still in the file. To take the line out, leave the item in the list and set `state: absent`. The kernel still has the old value afterwards.
 
-Nothing has to be set. `ansible-doc -t role mindrunner.solana.sys_sysctl` lists the variables.
+Nothing has to be set. `ansible-doc -t role mindrunner.linux.sys_sysctl` lists the variables.
 
 ## Example
 
@@ -22,7 +22,7 @@ Nothing has to be set. `ansible-doc -t role mindrunner.solana.sys_sysctl` lists 
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_sysctl
+    - role: mindrunner.linux.sys_sysctl
       vars:
         sys_sysctl_settings:
           - name: vm.swappiness

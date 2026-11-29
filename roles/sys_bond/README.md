@@ -17,7 +17,7 @@ Runs on Ubuntu 24.04 and 26.04. The host has to be configured with netplan. Of t
 - `sys_bond_mode`: the bonding mode. The default is `802.3ad`.
 - `sys_bond_netplan_files`: set it if your netplan file is not one of `99-static-conf.yaml`, `50-cloud-init.yaml` or `01-netcfg.yaml` in `/etc/netplan`.
 
-`ansible-doc -t role mindrunner.solana.sys_bond` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_bond` lists the variables.
 
 ## Example
 
@@ -26,7 +26,7 @@ Runs on Ubuntu 24.04 and 26.04. The host has to be configured with netplan. Of t
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_bond
+    - role: mindrunner.linux.sys_bond
       vars:
         sys_bond_interfaces:
           - eth0

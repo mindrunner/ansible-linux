@@ -13,7 +13,7 @@ Nothing has to be set.
 - `sys_docker_packages`: the packages to install, if you want others than the default of your distribution.
 - `sys_docker_repo_enabled`: whether Docker's apt repository is added.
 
-`ansible-doc -t role mindrunner.solana.sys_docker` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_docker` lists the variables.
 
 ## Example
 
@@ -22,5 +22,5 @@ Nothing has to be set.
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_docker
+    - role: mindrunner.linux.sys_docker
 ```

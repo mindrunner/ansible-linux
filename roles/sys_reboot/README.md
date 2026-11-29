@@ -13,7 +13,7 @@ Nothing has to be set. You will usually want to look at these two:
 - `sys_reboot_stop_units`: systemd units to stop before the reboot, empty by default. A unit that is missing on the host is skipped. If a unit is there but fails to stop, the role fails and the host is not rebooted.
 - `sys_reboot_timeout`: seconds to wait for the host to come back, 600 by default.
 
-`ansible-doc -t role mindrunner.solana.sys_reboot` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_reboot` lists the variables.
 
 ## Example
 
@@ -22,7 +22,7 @@ Nothing has to be set. You will usually want to look at these two:
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_reboot
+    - role: mindrunner.linux.sys_reboot
       vars:
         sys_reboot_stop_units:
           - example.service

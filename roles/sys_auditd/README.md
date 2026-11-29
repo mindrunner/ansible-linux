@@ -18,7 +18,7 @@ Nothing has to be set. You will usually want these:
 
 Only a directory that is there when the role runs gets a watch. If another role adds the directory later, you get the watch with the next run of this role.
 
-`ansible-doc -t role mindrunner.solana.sys_auditd` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_auditd` lists the variables.
 
 ## Example
 
@@ -27,7 +27,7 @@ Only a directory that is there when the role runs gets a watch. If another role 
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_auditd
+    - role: mindrunner.linux.sys_auditd
       vars:
         sys_auditd_extra_watched_dirs:
           - path: /srv/app/keys

@@ -1,6 +1,6 @@
 # sys_disk_discover
 
-Works out which data disk of a host goes to which mount point. You describe the mount points as slots (take the smallest disk, the largest, or all that are left) and the role assigns the disks it finds. It changes nothing on the host: the result is the fact `sys_disk_discover_drives`, which `mindrunner.solana.sys_disk_init` takes as its drive list.
+Works out which data disk of a host goes to which mount point. You describe the mount points as slots (take the smallest disk, the largest, or all that are left) and the role assigns the disks it finds. It changes nothing on the host: the result is the fact `sys_disk_discover_drives`, which `mindrunner.linux.sys_disk_init` takes as its drive list.
 
 The pool is every physical disk except the root disk and the members of RAID arrays. The drive entries name the disks by their `/dev/disk/by-id` path. A disk that is already mounted at a path of the layout keeps that slot, so a second run gives the same assignment.
 
@@ -19,7 +19,7 @@ A slot with `optional: true` is skipped when no disk matches. The role prints a 
 
 The size filters `min_size_gb` and `max_size_gb` count in decimal gigabytes.
 
-`ansible-doc -t role mindrunner.solana.sys_disk_discover` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_disk_discover` lists the variables.
 
 ## Example
 
@@ -28,7 +28,7 @@ The size filters `min_size_gb` and `max_size_gb` count in decimal gigabytes.
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_disk_discover
+    - role: mindrunner.linux.sys_disk_discover
       vars:
         sys_disk_discover_layout:
           - name: ledger
@@ -38,5 +38,5 @@ The size filters `min_size_gb` and `max_size_gb` count in decimal gigabytes.
             mount_path: /mnt/accounts
             select: remaining
             indexed: true
-    - role: mindrunner.solana.sys_disk_init
+    - role: mindrunner.linux.sys_disk_init
 ```

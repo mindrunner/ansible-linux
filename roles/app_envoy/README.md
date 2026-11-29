@@ -14,7 +14,7 @@ Every service has to accept HTTP/2 without TLS, because that is how Envoy talks 
 
 A TLS listener needs a certificate and its key on the host. The account `envoy` has to be able to read both files, and they cannot be under `/home` or `/root`, which are hidden from the unit. If you let the role obtain the certificate, it runs certbot with the DNS challenge of Cloudflare, which takes a Cloudflare API token that may edit the DNS zone. That path also needs the collections `ansible.posix` and `community.crypto`.
 
-Open the listener ports in your firewall, for example with `mindrunner.solana.sys_ufw`. HTTP/3 needs the same port numbers on UDP.
+Open the listener ports in your firewall, for example with `mindrunner.linux.sys_ufw`. HTTP/3 needs the same port numbers on UDP.
 
 The admin interface listens on `127.0.0.1` only. If a second Envoy runs on the host, the two need different values for `app_envoy_admin_port` and `app_envoy_base_id`.
 
@@ -30,7 +30,7 @@ The admin interface listens on `127.0.0.1` only. If a second Envoy runs on the h
 - `app_envoy_als_enabled` with `app_envoy_als_host` and `app_envoy_als_port`: Envoy also sends its access log to a gRPC access log service.
 - `app_envoy_version`, `app_envoy_download_url` and `app_envoy_checksum`: set all three for another release, or the last two for aarch64.
 
-`ansible-doc -t role mindrunner.solana.app_envoy` lists the variables.
+`ansible-doc -t role mindrunner.linux.app_envoy` lists the variables.
 
 ## Example
 
@@ -39,7 +39,7 @@ The admin interface listens on `127.0.0.1` only. If a second Envoy runs on the h
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.app_envoy
+    - role: mindrunner.linux.app_envoy
       vars:
         app_envoy_cert_path: /etc/ssl/example/fullchain.pem
         app_envoy_key_path: /etc/ssl/example/privkey.pem

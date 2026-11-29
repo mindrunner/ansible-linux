@@ -15,7 +15,7 @@ The controller has to reach the Cloudflare API. Needs the `community.general` co
 
 A record with `state: absent` is deleted whatever its value is.
 
-`ansible-doc -t role mindrunner.solana.ops_dns` lists the variables.
+`ansible-doc -t role mindrunner.linux.ops_dns` lists the variables.
 
 ## Example
 
@@ -23,7 +23,7 @@ A record with `state: absent` is deleted whatever its value is.
 - name: Publish the hosts in DNS
   hosts: all
   roles:
-    - role: mindrunner.solana.ops_dns
+    - role: mindrunner.linux.ops_dns
       vars:
         ops_dns_api_token: "{{ vault_cloudflare_api_token }}"
         ops_dns_zone: example.com

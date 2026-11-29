@@ -28,7 +28,7 @@ On a target, read by the scanner from the target's variables:
 
 The metrics are `exposure_scan_open_port`, `exposure_scan_success`, `exposure_scan_last_run_timestamp_seconds` and `exposure_scan_duration_seconds`. Alert on any `exposure_scan_open_port`, on `exposure_scan_success == 0` and on a last run that is too old.
 
-`ansible-doc -t role mindrunner.solana.ops_exposure_scan` lists the variables.
+`ansible-doc -t role mindrunner.linux.ops_exposure_scan` lists the variables.
 
 ## Example
 
@@ -37,7 +37,7 @@ The metrics are `exposure_scan_open_port`, `exposure_scan_success`, `exposure_sc
   hosts: scanner
   become: true
   roles:
-    - role: mindrunner.solana.ops_exposure_scan
+    - role: mindrunner.linux.ops_exposure_scan
       vars:
         ops_exposure_scan_textfile_dir: /var/lib/alloy/textcollector
         ops_exposure_scan_inventory_targets: "{{ groups['all'] | difference([inventory_hostname]) }}"
@@ -49,7 +49,7 @@ The metrics are `exposure_scan_open_port`, `exposure_scan_success`, `exposure_sc
   tasks:
     - name: Ask the scanner for a scan
       ansible.builtin.include_role:
-        name: mindrunner.solana.ops_exposure_scan
+        name: mindrunner.linux.ops_exposure_scan
         tasks_from: trigger
       vars:
         ops_exposure_scan_scanner: scanner

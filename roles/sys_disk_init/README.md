@@ -8,7 +8,7 @@ The role formats empty disks only. A disk with a partition or a signature is not
 
 Runs on Ubuntu 24.04 and 26.04 and on Debian 13. Needs the `community.general` and `ansible.posix` collections.
 
-The drive list comes from you or from `mindrunner.solana.sys_disk_discover`, which has to run before this role in the same play.
+The drive list comes from you or from `mindrunner.linux.sys_disk_discover`, which has to run before this role in the same play.
 
 ## Variables
 
@@ -16,7 +16,7 @@ The drive list comes from you or from `mindrunner.solana.sys_disk_discover`, whi
 - `sys_disk_init_ramdisks`: the ramdisks, each with a `mount_path` and a `size`.
 - `sys_disk_init_owner_users`: accounts that own mount points and that another role creates later. This role creates them first, so the data disk is mounted before the application writes to its path.
 
-`ansible-doc -t role mindrunner.solana.sys_disk_init` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_disk_init` lists the variables.
 
 ## Example
 
@@ -25,7 +25,7 @@ The drive list comes from you or from `mindrunner.solana.sys_disk_discover`, whi
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_disk_init
+    - role: mindrunner.linux.sys_disk_init
       vars:
         sys_disk_init_drives:
           - device: /dev/disk/by-id/nvme-example-serial

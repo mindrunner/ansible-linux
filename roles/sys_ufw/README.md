@@ -19,7 +19,7 @@ Nothing has to be set.
 - `sys_ufw_trusted_interfaces`: interfaces on which everything is allowed. ufw filters nothing that arrives there.
 - `sys_ufw_ssh_public_enabled`: set it to `false` to close the SSH port to the internet.
 
-`ansible-doc -t role mindrunner.solana.sys_ufw` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_ufw` lists the variables.
 
 ## Example
 
@@ -28,7 +28,7 @@ Nothing has to be set.
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_ufw
+    - role: mindrunner.linux.sys_ufw
       vars:
         sys_ufw_ports:
           - 443/tcp

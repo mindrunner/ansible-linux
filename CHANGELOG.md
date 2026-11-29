@@ -1,29 +1,5 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (unreleased)
 
-- `ops_abracadabra`: removes the directories of other releases from `ops_abracadabra_install_dir`. An update left the old release on the host.
-
-## 0.1.4 (2026-11-29)
-
-- Arch Linux is a tested platform of `sys_ufw`, `sys_ufw_docker`, `ops_cadvisor`, `sys_hostname`, `sys_sysctl`, `sys_fail2ban`, `ops_solana_exporter` and `ops_sol_balance`. They ran unchanged on four Arch hosts of mindrunner/infra.
-
-## 0.1.3 (2026-11-29)
-
-- `sys_packages`: on Arch Linux the role installs AUR packages with yay (`sys_packages_aur_install`), reports packages that are installed but not listed (`sys_packages_drift_report_enabled`) and on request removes them (`sys_packages_enforce_enabled`). The collection now depends on `kewlfft.aur`.
-
-## 0.1.2 (2026-11-29)
-
-- `ops_exposure_scan`: the `trigger` entry point works with `ops_exposure_scan_trigger_proxy_command` left at its default. It failed with "has no attribute 'ops_exposure_scan_trigger_proxy_command'", and after that with "Recursive loop detected in template".
-
-## 0.1.1 (2026-11-28)
-
-- `ops_cadvisor`: v0.61.1, pulled from `ghcr.io/google/cadvisor` (gcr.io has no newer tags). Needs Docker 25 or newer. `container_start_time_seconds` now carries the time the container last started; the creation time moved to `container_creation_time_seconds`.
-- `ops_abracadabra`: v0.5.0. It reads the Alpenglow log format; logs in the older tuple format no longer yield block, notarize and finalize events.
-- `ops_exposure_scan`: the `trigger` entry point takes `ops_exposure_scan_trigger_proxy_command`, for inventories whose ProxyCommand is built from `inventory_hostname`.
-
-## 0.1.0 (2026-11-28)
-
-- First release: 59 roles, the role standard and CI.
-- `sys_tailscale`: a setting built from an inventory variable with the wrapped role's name, such as `sys_tailscale_authkey: "{{ tailscale_authkey }}"`, no longer ends in "Recursive loop detected in template".
-- `sys_unattended_upgrades`: with `state: absent` the role stops the apt timers before it masks them, so they no longer end up "failed" with "Unit to trigger vanished". Timers that are already failed get their state reset.
+- First release: 36 roles and the `disk_layout` filter plugin, moved from `mindrunner.solana` 0.1.4 with their variables and defaults unchanged. Call them as `mindrunner.linux.<role>` instead of `mindrunner.solana.<role>`, and the filters as `mindrunner.linux.<filter>`.

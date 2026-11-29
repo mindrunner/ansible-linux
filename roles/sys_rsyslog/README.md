@@ -12,7 +12,7 @@ Runs on Ubuntu 24.04 and 26.04 and on Debian 13.
 
 - `sys_rsyslog_drop_programs`: the program names. With the default, an empty list, the role does nothing.
 
-`ansible-doc -t role mindrunner.solana.sys_rsyslog` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_rsyslog` lists the variables.
 
 ## Example
 
@@ -21,7 +21,7 @@ Runs on Ubuntu 24.04 and 26.04 and on Debian 13.
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_rsyslog
+    - role: mindrunner.linux.sys_rsyslog
       vars:
         sys_rsyslog_drop_programs:
           - my-service

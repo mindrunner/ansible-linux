@@ -6,9 +6,9 @@ By default the role runs the stock image, and Caddy answers the HTTP or the TLS-
 
 ## Requirements
 
-Runs on Ubuntu 24.04 and 26.04 and on Debian 13. The host needs Docker with the compose plugin, for example from `mindrunner.solana.sys_docker`. Needs the `community.docker` collection.
+Runs on Ubuntu 24.04 and 26.04 and on Debian 13. The host needs Docker with the compose plugin, for example from `mindrunner.linux.sys_docker`. Needs the `community.docker` collection.
 
-The hostnames of your sites need DNS records that point at the host, for example from `mindrunner.solana.ops_dns`. Open port 443 in your firewall. In the mode `http` the certificate authority also has to reach the host on port 80 or 443.
+The hostnames of your sites need DNS records that point at the host, for example from `mindrunner.linux.ops_dns`. Open port 443 in your firewall. In the mode `http` the certificate authority also has to reach the host on port 80 or 443.
 
 A DNS challenge mode needs credentials that may change records in the zone:
 
@@ -28,7 +28,7 @@ The credentials end up in `.env` in the project directory, which only the owner 
 - `app_caddy_metrics_enabled`: Caddy serves its Prometheus metrics on `https://127.0.0.1:9999/metrics`. The certificate comes from Caddy's own local authority, so your scraper has to trust that authority or skip the certificate check. Set the variable to `false` to switch the endpoint off.
 - `app_caddy_state`: with `absent` the container and the project directory go away, and the certificates with them.
 
-`ansible-doc -t role mindrunner.solana.app_caddy` lists the variables.
+`ansible-doc -t role mindrunner.linux.app_caddy` lists the variables.
 
 ## Example
 
@@ -37,8 +37,8 @@ The credentials end up in `.env` in the project directory, which only the owner 
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_docker
-    - role: mindrunner.solana.app_caddy
+    - role: mindrunner.linux.sys_docker
+    - role: mindrunner.linux.app_caddy
       vars:
         app_caddy_acme_email: admin@example.com
         app_caddy_sites:

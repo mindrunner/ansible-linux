@@ -24,7 +24,7 @@ The role passes these values to the wrapped role. You can still set that role's 
 
 An inventory that already has `tailscale_authkey`, `tailscale_args` or `tailscale_tags` can keep them and set `sys_tailscale_authkey: "{{ tailscale_authkey }}"`.
 
-`ansible-doc -t role mindrunner.solana.sys_tailscale` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_tailscale` lists the variables.
 
 ## Example
 
@@ -33,7 +33,7 @@ An inventory that already has `tailscale_authkey`, `tailscale_args` or `tailscal
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_tailscale
+    - role: mindrunner.linux.sys_tailscale
       vars:
         sys_tailscale_authkey: "{{ vault_tailscale_authkey }}"
         sys_tailscale_tags:

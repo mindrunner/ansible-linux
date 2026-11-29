@@ -42,7 +42,7 @@
       ansible.builtin.set_fact:
         sys_disk_discover_pool: >-
           {{ ansible_facts['devices']
-             | mindrunner.solana.build_disk_pool(_sys_disk_discover_root.stdout_lines | first, _sys_disk_discover_raid_members.stdout_lines) }}
+             | mindrunner.linux.build_disk_pool(_sys_disk_discover_root.stdout_lines | first, _sys_disk_discover_raid_members.stdout_lines) }}
 
     - name: Find the directories of indexed slots
       ansible.builtin.find:
@@ -57,7 +57,7 @@
 
     - name: Collect the mount points to look at
       ansible.builtin.set_fact:
-        _sys_disk_discover_probe_paths: "{{ sys_disk_discover_layout | mindrunner.solana.layout_probe_paths }}"
+        _sys_disk_discover_probe_paths: "{{ sys_disk_discover_layout | mindrunner.linux.layout_probe_paths }}"
         _sys_disk_discover_indexed_paths: >-
           {{ _sys_disk_discover_indexed.results | map(attribute='files', default=[]) | flatten | map(attribute='path') | list }}
 
@@ -95,7 +95,7 @@
       ansible.builtin.set_fact:
         sys_disk_discover_drives: >-
           {{ sys_disk_discover_pool
-             | mindrunner.solana.discover_disk_layout(sys_disk_discover_layout, sys_disk_discover_defaults, _sys_disk_discover_mount_map) }}
+             | mindrunner.linux.discover_disk_layout(sys_disk_discover_layout, sys_disk_discover_defaults, _sys_disk_discover_mount_map) }}
       vars:
         _sys_disk_discover_mounted: "{{ _sys_disk_discover_mounts.results | selectattr('stdout') | list }}"
         _sys_disk_discover_mount_map: >-

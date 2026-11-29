@@ -17,7 +17,7 @@ Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. Needs the `ansib
 
 An account you take off the list is not removed from the host.
 
-`ansible-doc -t role mindrunner.solana.sys_users` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_users` lists the variables.
 
 ## Example
 
@@ -26,7 +26,7 @@ An account you take off the list is not removed from the host.
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_users
+    - role: mindrunner.linux.sys_users
       vars:
         sys_users_accounts:
           - username: alice

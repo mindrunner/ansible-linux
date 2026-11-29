@@ -25,7 +25,7 @@ On Arch Linux there is more:
 - `sys_packages_drift_report_enabled`: print the explicitly installed packages that no list names, and the listed ones that are missing.
 - `sys_packages_enforce_enabled`: remove the explicitly installed packages that no list names. `sys_packages_enforce_keep` and `sys_packages_enforce_keep_regex` (by default the kernels) are never removed, and the role stops when it would remove more than `sys_packages_enforce_max_removals`. List the packages that other roles install in `sys_packages_enforce_keep`, or a full run removes them here and installs them again later.
 
-`ansible-doc -t role mindrunner.solana.sys_packages` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_packages` lists the variables.
 
 ## Example
 
@@ -34,7 +34,7 @@ On Arch Linux there is more:
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_packages
+    - role: mindrunner.linux.sys_packages
       vars:
         sys_packages_install:
           - curl

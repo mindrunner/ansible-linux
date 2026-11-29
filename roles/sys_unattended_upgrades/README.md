@@ -16,7 +16,7 @@ Nothing has to be set. The default turns the updates on.
 - `sys_unattended_upgrades_package_blacklist`: packages that are never upgraded automatically, for example a container runtime whose upgrade restarts your containers.
 - `sys_unattended_upgrades_automatic_reboot`: the default is `false`, the host never reboots on its own.
 
-`ansible-doc -t role mindrunner.solana.sys_unattended_upgrades` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_unattended_upgrades` lists the variables.
 
 ## Example
 
@@ -25,7 +25,7 @@ Nothing has to be set. The default turns the updates on.
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_unattended_upgrades
+    - role: mindrunner.linux.sys_unattended_upgrades
       vars:
         sys_unattended_upgrades_package_blacklist:
           - containerd

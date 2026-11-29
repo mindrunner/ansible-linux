@@ -17,5 +17,5 @@ The role has no variables.
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_fail2ban
+    - role: mindrunner.linux.sys_fail2ban
 ```

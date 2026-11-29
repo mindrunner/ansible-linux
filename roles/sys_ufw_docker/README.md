@@ -8,7 +8,7 @@ Two things differ from ufw-docker. The private networks 10.0.0.0/8, 172.16.0.0/1
 
 ## Requirements
 
-Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. ufw has to be installed and enabled, for example by `mindrunner.solana.sys_ufw`. Needs the `community.general` collection.
+Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. ufw has to be installed and enabled, for example by `mindrunner.linux.sys_ufw`. Needs the `community.general` collection.
 
 ## Variables
 
@@ -17,7 +17,7 @@ Nothing has to be set. Without a rule no published port is reachable from outsid
 - `sys_ufw_docker_allow`: the published ports the outside may reach. `port` is the container port, not the host port.
 - `sys_ufw_docker_trusted_interfaces`: interfaces whose traffic may reach every container port.
 
-`ansible-doc -t role mindrunner.solana.sys_ufw_docker` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_ufw_docker` lists the variables.
 
 ## Example
 
@@ -26,8 +26,8 @@ Nothing has to be set. Without a rule no published port is reachable from outsid
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_ufw
-    - role: mindrunner.solana.sys_ufw_docker
+    - role: mindrunner.linux.sys_ufw
+    - role: mindrunner.linux.sys_ufw_docker
       vars:
         sys_ufw_docker_allow:
           - port: "443"

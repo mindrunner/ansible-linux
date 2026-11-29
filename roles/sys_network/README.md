@@ -21,7 +21,7 @@ Needs the `community.general` collection.
 - `sys_network_gateway`: the gateway of the route. The default is the first three octets of the network followed by `.1`.
 - `sys_network_route_enabled`: whether the role adds the route. The default is on in VLAN mode and off in direct mode.
 
-`ansible-doc -t role mindrunner.solana.sys_network` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_network` lists the variables.
 
 ## Example
 
@@ -30,7 +30,7 @@ Needs the `community.general` collection.
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_network
+    - role: mindrunner.linux.sys_network
       vars:
         sys_network_address: 192.0.2.10
         sys_network_interface: eth1

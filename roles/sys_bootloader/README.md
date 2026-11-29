@@ -17,7 +17,7 @@ Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. The host boots w
 
 - `sys_bootloader_parameters`: required. The kernel parameters, one per item.
 
-`ansible-doc -t role mindrunner.solana.sys_bootloader` lists the variables.
+`ansible-doc -t role mindrunner.linux.sys_bootloader` lists the variables.
 
 ## Example
 
@@ -26,7 +26,7 @@ Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. The host boots w
   hosts: all
   become: true
   roles:
-    - role: mindrunner.solana.sys_bootloader
+    - role: mindrunner.linux.sys_bootloader
       vars:
         sys_bootloader_parameters:
           - loglevel=7
