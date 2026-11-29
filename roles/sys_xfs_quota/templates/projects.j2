@@ -1,0 +1,4 @@
+# Managed by Ansible, do not edit.
+{% for p in sys_xfs_quota_projects %}
+{{ p.id }}:{{ p.path }}
+{% endfor %}

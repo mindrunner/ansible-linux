@@ -1,0 +1,7 @@
+# Managed by Ansible, do not edit.
+[Unit]
+Description=Export XFS project quota usage for {{ sys_xfs_quota_mount }} to the textfile collector
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/xfs-quota-textfile

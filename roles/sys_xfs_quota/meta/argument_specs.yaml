@@ -1,0 +1,42 @@
+---
+argument_specs:
+  main:
+    short_description: Keeps the XFS project quota files and exports the usage as Prometheus metrics
+    description:
+      - Writes C(/etc/projects) and C(/etc/projid) from a list of projects.
+      - Exports used space and limits of each project on one mount into a textfile collector.
+      - Tagging the files of a project and setting its limits stay manual steps with C(xfs_quota), so limits can change at any time without a run of the role.
+    options:
+      sys_xfs_quota_mount:
+        type: path
+        required: true
+        description: XFS mount point with the project quotas, mounted with the option C(prjquota).
+      sys_xfs_quota_projects:
+        type: list
+        elements: dict
+        default: []
+        description: The projects. One project is one directory tree.
+        options:
+          name:
+            type: str
+            required: true
+            description: Name of the project, used in C(xfs_quota) commands and as the label C(project) of the metrics.
+          id:
+            type: int
+            required: true
+            description: Numeric project ID.
+          path:
+            type: path
+            required: true
+            description: Top directory of the project.
+      sys_xfs_quota_textfile_dir:
+        type: path
+        default: "{{ host_textfile_dir | default('/var/lib/alloy/textcollector') }}"
+        description:
+          - Directory of the Prometheus textfile collector. The export creates it if it is missing.
+          - The default is the shared variable C(host_textfile_dir), see C(docs/shared-variables.md) of the collection.
+          - Without it the default is the directory of C(mindrunner.linux.ops_alloy).
+      sys_xfs_quota_interval:
+        type: str
+        default: 1min
+        description: Time between two exports, as a systemd time span.

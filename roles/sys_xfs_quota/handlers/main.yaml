@@ -1,0 +1,7 @@
+---
+- name: Restart the xfs-quota-textfile timer
+  ansible.builtin.systemd_service:
+    name: xfs-quota-textfile.timer
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode or _sys_xfs_quota_timer.status.LoadState != 'not-found'

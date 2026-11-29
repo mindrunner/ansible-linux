@@ -1,0 +1,4 @@
+---
+sys_xfs_quota_projects: []
+sys_xfs_quota_textfile_dir: "{{ host_textfile_dir | default('/var/lib/alloy/textcollector') }}"
+sys_xfs_quota_interval: 1min
