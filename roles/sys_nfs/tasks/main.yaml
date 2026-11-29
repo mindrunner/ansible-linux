@@ -1,0 +1,27 @@
+---
+- name: Install the NFS server
+  ansible.builtin.package:
+    name: "{{ 'nfs-utils' if ansible_facts['os_family'] == 'Archlinux' else 'nfs-kernel-server' }}"
+    state: present
+
+# In check mode the unit of a first install is not there yet.
+- name: Read the state of the NFS server
+  ansible.builtin.systemd_service:
+    name: nfs-server
+  register: _sys_nfs_unit
+
+- name: Write the exports
+  ansible.builtin.template:
+    src: exports.j2
+    dest: /etc/exports
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload the NFS exports
+
+- name: Enable and start the NFS server
+  ansible.builtin.systemd_service:
+    name: nfs-server
+    enabled: true
+    state: started
+  when: not ansible_check_mode or _sys_nfs_unit.status.LoadState != 'not-found'

@@ -1,0 +1,12 @@
+# Managed by Ansible, do not edit.
+# /etc/exports - exports(5) - directories exported to NFS clients
+# Use `exportfs -arv` to reload.
+
+{% for export in sys_nfs_exports %}
+{% for client in export.clients %}
+{{ export.path }}   {{ client.host }}({{ client.options | join(',') }})
+{% endfor %}
+
+{% endfor %}
+
+
