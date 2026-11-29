@@ -1,0 +1,12 @@
+---
+- name: Restart named
+  ansible.builtin.systemd_service:
+    name: named
+    state: restarted
+  when: not ansible_check_mode or _sys_bind_unit.status.LoadState != 'not-found'
+
+- name: Reload named
+  ansible.builtin.systemd_service:
+    name: named
+    state: reloaded
+  when: not ansible_check_mode or _sys_bind_unit.status.LoadState != 'not-found'

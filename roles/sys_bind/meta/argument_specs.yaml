@@ -1,0 +1,94 @@
+---
+argument_specs:
+  main:
+    short_description: Runs BIND as resolver and as secondary, primary and dynamic DNS server
+    options:
+      sys_bind_listen_ipv4:
+        type: list
+        elements: str
+        default:
+          - 127.0.0.1
+        description: IPv4 addresses named listens on (listen-on).
+      sys_bind_listen_ipv6:
+        type: list
+        elements: str
+        default: []
+        description: IPv6 addresses named listens on (listen-on-v6). Empty writes no listen-on-v6.
+      sys_bind_allow_recursion:
+        type: list
+        elements: str
+        default:
+          - 127.0.0.1
+        description: Clients that may use named as a recursive resolver (allow-recursion).
+      sys_bind_master_server:
+        type: str
+        default: ""
+        description: >-
+          Address of the primary server that the zones in sys_bind_slave_zones
+          are transferred from. Required with sys_bind_slave_zones.
+      sys_bind_slave_zones:
+        type: list
+        elements: dict
+        default: []
+        description: >-
+          Secondary zones, each with name and file (below the working
+          directory of named). Anyone may query them; nobody may transfer
+          them from here.
+      sys_bind_rate_limit_enabled:
+        type: bool
+        default: true
+        description: Turns on response rate limiting (rate-limit).
+      sys_bind_rate_limit_responses_per_second:
+        type: int
+        default: 15
+        description: responses-per-second of the rate limit.
+      sys_bind_rate_limit_window:
+        type: int
+        default: 5
+        description: window of the rate limit, in seconds.
+      sys_bind_minimal_responses:
+        type: bool
+        default: true
+        description: Writes minimal-responses yes.
+      sys_bind_querylog:
+        type: bool
+        default: false
+        description: Writes querylog yes, which logs every query.
+      sys_bind_primary_zones:
+        type: list
+        elements: dict
+        default: []
+        description: >-
+          Zones this server is the primary for, written from Ansible. Each has
+          name, file (below the working directory of named), records (list of
+          name, type and value, names relative to the zone) and optionally
+          allow_query (default localhost only) and ttl (default 300). The
+          zone's nameserver is ns.<name>, so the records need an address for
+          ns. The SOA
+          serial comes from a hash of the records, so an unchanged zone does
+          not reload; it is no counter, so secondaries cannot follow it.
+      sys_bind_dynamic_zones:
+        type: list
+        elements: dict
+        default: []
+        description: >-
+          Zones that clients change with RFC 2136 dynamic updates, for example
+          nsupdate. Each has name, file, ns (FQDN with trailing dot of this
+          server), hostmaster (SOA contact as FQDN with trailing dot), grants
+          (list of key, name and types: the TSIG key may set these record
+          types on that name) and optionally ttl (default 60). The role writes
+          the zone file only once; after that named owns it.
+      sys_bind_tsig_keys:
+        type: list
+        elements: dict
+        default: []
+        description: >-
+          TSIG keys for the dynamic updates, each with name, algorithm (for
+          example hmac-sha256) and secret. Keep the secrets in a vault.
+      sys_bind_tsig_keys_write:
+        type: bool
+        default: true
+        description: >-
+          false leaves the TSIG key file on the host as it is, for a run
+          without the secrets. named.conf includes the file as long as
+          sys_bind_tsig_keys is set.

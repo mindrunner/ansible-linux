@@ -1,0 +1,13 @@
+; Managed by Ansible, do not edit.
+$ORIGIN {{ item.name }}.
+$TTL {{ item.ttl | default(300) }}
+@	IN	SOA	ns.{{ item.name }}. hostmaster.{{ item.name }}. (
+		{{ (item.records | to_json | hash('sha1'))[:7] | int(base=16) }} ; serial
+		3600	; refresh
+		600	; retry
+		604800	; expire
+		300 )	; negative cache TTL
+@	IN	NS	ns.{{ item.name }}.
+{% for record in item.records %}
+{{ record.name }}	IN	{{ record.type }}	{{ record.value }}
+{% endfor %}

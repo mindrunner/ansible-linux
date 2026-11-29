@@ -1,0 +1,17 @@
+---
+sys_bind_listen_ipv4:
+  - 127.0.0.1
+sys_bind_listen_ipv6: []
+sys_bind_allow_recursion:
+  - 127.0.0.1
+sys_bind_master_server: ""
+sys_bind_slave_zones: []
+sys_bind_rate_limit_enabled: true
+sys_bind_rate_limit_responses_per_second: 15
+sys_bind_rate_limit_window: 5
+sys_bind_minimal_responses: true
+sys_bind_querylog: false
+sys_bind_primary_zones: []
+sys_bind_dynamic_zones: []
+sys_bind_tsig_keys: []
+sys_bind_tsig_keys_write: true
