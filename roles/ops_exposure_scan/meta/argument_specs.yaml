@@ -9,7 +9,7 @@ argument_specs:
     options:
       ops_exposure_scan_textfile_dir:
         type: path
-        required: true
+        default: "{{ host_textfile_dir | default('/var/lib/alloy/textcollector') }}"
         description: Directory of a Prometheus textfile collector. The scan writes one file per target. The role does not create the directory.
       ops_exposure_scan_inventory_targets:
         type: list

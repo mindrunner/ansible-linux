@@ -1,4 +1,5 @@
 ---
+ops_exposure_scan_textfile_dir: "{{ host_textfile_dir | default('/var/lib/alloy/textcollector') }}"
 ops_exposure_scan_inventory_targets: []
 ops_exposure_scan_targets_file: targets
 ops_exposure_scan_tcp_ports: "1-65535"

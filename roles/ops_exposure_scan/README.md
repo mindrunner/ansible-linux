@@ -14,7 +14,7 @@ Runs on Ubuntu 24.04 and 26.04 and on Debian 13. The targets have to be hosts of
 
 On the scanner:
 
-- `ops_exposure_scan_textfile_dir`: the textfile directory. You have to set it.
+- `ops_exposure_scan_textfile_dir`: the textfile directory. It defaults to the shared `host_textfile_dir`, and without that to `/var/lib/alloy/textcollector`.
 - `ops_exposure_scan_inventory_targets`: the inventory hosts to scan.
 
 On a target, read by the scanner from the target's variables:

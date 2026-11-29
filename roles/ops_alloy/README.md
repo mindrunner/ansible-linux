@@ -36,7 +36,7 @@ Nothing has to be set. Without a target Alloy collects metrics and sends them no
 
 Your targets' passwords are in the configuration, which is why only root and the group `alloy` can read it (mode 0640).
 
-The textfile collector reads `/var/lib/alloy/textcollector` unless you change `ops_alloy_textfile_dir`. This role creates the directory for the user and group `alloy` with mode 2775, so an account has to be in the group `alloy` to write there. Other roles of this collection that write metric files take the directory as `<role>_textfile_dir` and the group as `<role>_textfile_group`.
+The textfile collector reads `ops_alloy_textfile_dir`, which defaults to the shared `host_textfile_dir` and without that to `/var/lib/alloy/textcollector`. This role creates the directory for the user and group `alloy` with mode 2775, so an account has to be in the group `alloy` to write there. Other roles of this collection that write metric files take the directory as `<role>_textfile_dir`, which also defaults to `host_textfile_dir`, and the group as `<role>_textfile_group`.
 
 Docker's configuration is left alone. If your containers log through Docker's journald driver, their lines come in with the journal and get a `container` label.
 

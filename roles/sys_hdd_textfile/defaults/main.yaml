@@ -1,3 +1,4 @@
 ---
+sys_hdd_textfile_dir: "{{ host_textfile_dir | default('/var/lib/alloy/textcollector') }}"
 sys_hdd_textfile_drives: []
 sys_hdd_textfile_interval: 1min
