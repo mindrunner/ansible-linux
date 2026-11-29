@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-11-29)
 
 - First release: 36 roles and the `disk_layout` filter plugin, moved from `mindrunner.solana` 0.1.4 with their variables and defaults unchanged. Call them as `mindrunner.linux.<role>` instead of `mindrunner.solana.<role>`, and the filters as `mindrunner.linux.<filter>`.
 - New roles from mindrunner/infra: `sys_bind`, `sys_borgmatic`, `sys_cronie`, `sys_ddclient`, `sys_hd_idle`, `sys_hdd_textfile`, `sys_io_accounting`, `sys_journald`, `sys_netconsole`, `sys_networkd_dropins`, `sys_nfs`, `sys_nic_watchdog`, `sys_reboot_watchdog`, `sys_samba`, `sys_smartd`, `sys_sshd`, `sys_swap`, `sys_syncthing`, `sys_ufw_egress` and `sys_xfs_quota`.
