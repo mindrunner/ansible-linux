@@ -4,6 +4,7 @@
 
 - `ops_alloy`: `ops_alloy_journal_drop_selectors` keeps journal lines out of Loki. Each entry is a LogQL selector with optional line filters, applied with `stage.match` and `action = "drop"`. The lines stay in the journal.
 - `sys_journald`: `sys_journald_rate_limit_interval_sec` and `sys_journald_rate_limit_burst` set the rate limit for each service. `0` as interval turns it off.
+- New role `ops_log_archive`: uploads every complete hour of the journal and the new lines of listed log files to an S3 bucket, compressed with zstd. Listed units get objects of their own in their original format.
 
 ## 0.1.1 (2026-11-30)
 

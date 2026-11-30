@@ -1,0 +1,76 @@
+---
+# In check mode the timer of a first install is not there yet.
+- name: Read the state of the timer
+  ansible.builtin.systemd_service:
+    name: ops-log-archive.timer
+  register: _ops_log_archive_unit
+
+- name: Install curl, zstd and Python
+  ansible.builtin.package:
+    name:
+      - curl
+      - zstd
+      - python3
+    state: present
+
+- name: Create the archive account
+  ansible.builtin.user:
+    name: ops-log-archive
+    system: true
+    shell: /usr/sbin/nologin
+    home: /var/lib/ops-log-archive
+    create_home: false
+
+- name: Create the configuration directory
+  ansible.builtin.file:
+    path: /etc/ops-log-archive
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the configuration
+  ansible.builtin.template:
+    src: config.json.j2
+    dest: /etc/ops-log-archive/config.json
+    owner: root
+    group: root
+    mode: "0644"
+
+# systemd reads the EnvironmentFile as root before it starts the service.
+- name: Write the credentials
+  ansible.builtin.template:
+    src: credentials.env.j2
+    dest: /etc/ops-log-archive/credentials.env
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Install the script
+  ansible.builtin.copy:
+    src: ops-log-archive
+    dest: /usr/local/bin/ops-log-archive
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the service and the timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - ops-log-archive.service
+    - ops-log-archive.timer
+  notify: Restart the log archive timer
+
+- name: Enable and start the timer
+  ansible.builtin.systemd_service:
+    name: ops-log-archive.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode or _ops_log_archive_unit.status.LoadState != 'not-found'

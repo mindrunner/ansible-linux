@@ -1,0 +1,10 @@
+---
+ops_log_archive_endpoint: "https://{{ ops_log_archive_bucket }}.s3.{{ ops_log_archive_region }}.amazonaws.com"
+ops_log_archive_prefix: "{{ inventory_hostname }}"
+ops_log_archive_units: []
+ops_log_archive_journal_enabled: true
+ops_log_archive_files: []
+ops_log_archive_max_catchup_hours: 72
+ops_log_archive_zstd_level: 3
+ops_log_archive_textfile_dir: "{{ host_textfile_dir | default('/var/lib/alloy/textcollector') }}"
+ops_log_archive_textfile_group: alloy

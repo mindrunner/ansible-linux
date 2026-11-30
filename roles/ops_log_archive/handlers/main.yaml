@@ -1,0 +1,7 @@
+---
+- name: Restart the log archive timer
+  ansible.builtin.systemd_service:
+    name: ops-log-archive.timer
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode or _ops_log_archive_unit.status.LoadState != 'not-found'

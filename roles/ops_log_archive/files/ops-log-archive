@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+# Managed by Ansible, do not edit.
+"""Uploads the logs of the last complete hours to an S3 bucket.
+
+Each run archives every complete hour since the last run, at most
+max_catchup_hours back, and the bytes that were appended to the listed files
+since the last run. Objects are compressed with zstd. The state advances only
+after an upload succeeded, so a failed hour is retried on the next run.
+"""
+
+import datetime
+import glob
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+
+HOUR = 3600
+# Lines can reach the journal a little after their timestamp.
+SETTLE_SEC = 300
+JOURNAL_FIELDS = "MESSAGE,SYSLOG_IDENTIFIER,SYSLOG_PID,_PID,_COMM,_HOSTNAME,_SYSTEMD_UNIT"
+
+
+def hour_key(prefix, stream, hour):
+    t = datetime.datetime.fromtimestamp(hour, datetime.timezone.utc)
+    return f"{prefix}/{stream}/{t:%Y/%m/%d}/{t:%Y%m%dT%H}Z.log.zst"
+
+
+def file_key(prefix, path, offset, now):
+    t = datetime.datetime.fromtimestamp(now, datetime.timezone.utc)
+    return f"{prefix}/files/{os.path.basename(path)}/{t:%Y/%m/%d}/{t:%Y%m%dT%H%M%S}Z-{offset}.log.zst"
+
+
+def hours_to_archive(next_hour, now, max_catchup_hours):
+    """The start times of the complete hours to upload, oldest first."""
+    end = int((now - SETTLE_SEC) // HOUR * HOUR)
+    first = end - max_catchup_hours * HOUR
+    start = end - HOUR if next_hour is None else max(next_hour, first)
+    return list(range(start, end, HOUR))
+
+
+def message_text(value):
+    # journalctl -o json gives a non-UTF-8 message as a list of bytes, a
+    # repeated field as a list of strings.
+    if isinstance(value, list):
+        if all(isinstance(v, int) for v in value):
+            return bytes(value).decode("utf-8", "replace")
+        return " ".join(message_text(v) for v in value)
+    return "" if value is None else str(value)
+
+
+def journal_line(entry):
+    """One entry in the form of journalctl -o short-iso-precise, in UTC."""
+    usec = int(entry["__REALTIME_TIMESTAMP"])
+    t = datetime.datetime.fromtimestamp(usec // 1000000, datetime.timezone.utc)
+    stamp = f"{t:%Y-%m-%dT%H:%M:%S}.{usec % 1000000:06d}+00:00"
+    ident = message_text(entry.get("SYSLOG_IDENTIFIER") or entry.get("_COMM") or "unknown")
+    pid = entry.get("SYSLOG_PID") or entry.get("_PID")
+    ident = f"{ident}[{message_text(pid)}]" if pid else ident
+    return f"{stamp} {message_text(entry.get('_HOSTNAME'))} {ident}: {message_text(entry.get('MESSAGE'))}\n"
+
+
+def write_rest_of_journal(lines, units, out):
+    """Writes the entries of every unit except the archived ones."""
+    for raw in lines:
+        entry = json.loads(raw)
+        if entry.get("_SYSTEMD_UNIT") in units:
+            continue
+        out.write(journal_line(entry).encode("utf-8", "replace"))
+
+
+def complete_lines(data):
+    """The part of data up to its last newline, so no line is split."""
+    end = data.rfind(b"\n")
+    return data[: end + 1] if end >= 0 else b""
+
+
+class CountingWriter:
+    def __init__(self, dst):
+        self.dst = dst
+        self.size = 0
+
+    def write(self, data):
+        self.size += len(data)
+        self.dst.write(data)
+
+
+class Archive:
+    def __init__(self, cfg, workdir):
+        self.cfg = cfg
+        self.workdir = workdir
+        self.uploaded = 0
+
+    def compress(self, src_cmd=None, data=None, writer=None):
+        """Runs zstd on the output of a command, on bytes, or on what writer writes.
+
+        Returns the path of the compressed file, or None when there was nothing to compress.
+        """
+        size = 0
+        fd, path = tempfile.mkstemp(dir=self.workdir, suffix=".zst")
+        with os.fdopen(fd, "wb") as dst:
+            zstd = subprocess.Popen(
+                ["zstd", "-q", f"-{self.cfg['zstd_level']}", "-c"],
+                stdin=subprocess.PIPE, stdout=dst,
+            )
+            if src_cmd:
+                src = subprocess.Popen(src_cmd, stdout=subprocess.PIPE)
+                counted = CountingWriter(zstd.stdin)
+                if writer:
+                    writer(src.stdout, counted)
+                else:
+                    while chunk := src.stdout.read(1 << 20):
+                        counted.write(chunk)
+                size = counted.size
+                if src.wait() != 0:
+                    zstd.kill()
+                    raise RuntimeError(f"{src_cmd[0]} exited with {src.returncode}")
+            else:
+                zstd.stdin.write(data)
+                size = len(data)
+            zstd.stdin.close()
+            if zstd.wait() != 0:
+                raise RuntimeError(f"zstd exited with {zstd.returncode}")
+        if size == 0:
+            os.unlink(path)
+            return None
+        return path
+
+    def upload(self, path, key):
+        if path is None:
+            return
+        cfg = self.cfg
+        url = f"{cfg['endpoint'].rstrip('/')}/{key}"
+        user = f"{os.environ['AWS_ACCESS_KEY_ID']}:{os.environ['AWS_SECRET_ACCESS_KEY']}"
+        # The key goes to curl on stdin, never on the command line.
+        config = 'user = "' + user.replace("\\", "\\\\").replace('"', '\\"') + '"\n'
+        subprocess.run(
+            [
+                "curl", "--silent", "--show-error", "--fail", "--retry", "3",
+                "--config", "-",
+                "--aws-sigv4", f"aws:amz:{cfg['region']}:s3",
+                "--header", "x-amz-content-sha256: UNSIGNED-PAYLOAD",
+                "--upload-file", path, url,
+            ],
+            input=config.encode(), check=True, stdout=subprocess.DEVNULL,
+        )
+        self.uploaded += os.path.getsize(path)
+        os.unlink(path)
+
+    def journal_hour(self, hour):
+        since = f"--since=@{hour}"
+        until = f"--until=@{hour + HOUR - 1}.999999"
+        base = ["journalctl", "--no-pager", "--quiet", since, until]
+        units = self.cfg["units"]
+        for unit in units:
+            path = self.compress(src_cmd=base + ["--unit", unit, "--output", "cat"])
+            self.upload(path, hour_key(self.cfg["prefix"], unit, hour))
+        if self.cfg["journal_enabled"]:
+            path = self.compress(
+                src_cmd=base + ["--output", "json", f"--output-fields={JOURNAL_FIELDS}"],
+                writer=lambda src, dst: write_rest_of_journal(src, set(units), dst),
+            )
+            self.upload(path, hour_key(self.cfg["prefix"], "journal", hour))
+
+    def files(self, state, now):
+        seen = {}
+        for pattern in self.cfg["files"]:
+            for path in sorted(glob.glob(pattern)):
+                st = os.stat(path)
+                old = state.get(path)
+                offset = old["offset"] if old and old["inode"] == st.st_ino and old["offset"] <= st.st_size else 0
+                with open(path, "rb") as f:
+                    f.seek(offset)
+                    data = complete_lines(f.read(st.st_size - offset))
+                if data:
+                    tmp = self.compress(data=data)
+                    self.upload(tmp, file_key(self.cfg["prefix"], path, offset, now))
+                seen[path] = {"inode": st.st_ino, "offset": offset + len(data)}
+        return seen
+
+
+def write_metrics(cfg, values):
+    if not cfg["textfile_dir"] or not os.path.isdir(cfg["textfile_dir"]):
+        return
+    path = os.path.join(cfg["textfile_dir"], "ops_log_archive.prom")
+    lines = []
+    for name, (help_text, value) in values.items():
+        lines += [f"# HELP {name} {help_text}", f"# TYPE {name} gauge", f"{name} {value}"]
+    fd, tmp = tempfile.mkstemp(dir=cfg["textfile_dir"], prefix=".ops_log_archive.")
+    with os.fdopen(fd, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+
+
+def main():
+    cfg = json.load(open(sys.argv[1]))
+    state_path = os.path.join(cfg["state_dir"], "state.json")
+    try:
+        state = json.load(open(state_path))
+    except FileNotFoundError:
+        state = {}
+    now = time.time()
+    archive = Archive(cfg, cfg["work_dir"])
+
+    def save():
+        fd, tmp = tempfile.mkstemp(dir=cfg["state_dir"])
+        with os.fdopen(fd, "w") as f:
+            json.dump(state, f)
+        os.replace(tmp, state_path)
+
+    ok = 1
+    try:
+        for hour in hours_to_archive(state.get("next_hour"), now, cfg["max_catchup_hours"]):
+            archive.journal_hour(hour)
+            state["next_hour"] = hour + HOUR
+            save()
+        state["files"] = archive.files(state.get("files", {}), now)
+        save()
+    except Exception as e:  # noqa: BLE001 - report every failure as a metric, then fail the unit
+        print(f"ops-log-archive: {e}", file=sys.stderr)
+        ok = 0
+    metrics = {
+        "ops_log_archive_last_run_success": ("1 if the last run uploaded everything it should.", ok),
+        "ops_log_archive_last_run_timestamp_seconds": ("Time of the last run.", int(now)),
+        "ops_log_archive_last_run_uploaded_bytes": ("Compressed bytes the last run uploaded.", archive.uploaded),
+        "ops_log_archive_archived_until_timestamp_seconds": (
+            "End of the last journal hour in the bucket.", state.get("next_hour", 0)),
+    }
+    if ok:
+        metrics["ops_log_archive_last_success_timestamp_seconds"] = ("Time of the last run without error.", int(now))
+    elif os.path.exists(os.path.join(cfg["textfile_dir"] or "/nonexistent", "ops_log_archive.prom")):
+        # Keep the time of the last success from the previous file.
+        for line in open(os.path.join(cfg["textfile_dir"], "ops_log_archive.prom")):
+            if line.startswith("ops_log_archive_last_success_timestamp_seconds "):
+                metrics["ops_log_archive_last_success_timestamp_seconds"] = (
+                    "Time of the last run without error.", line.split()[1])
+    write_metrics(cfg, metrics)
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
