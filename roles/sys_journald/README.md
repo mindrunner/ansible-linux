@@ -1,6 +1,6 @@
 # sys_journald
 
-Keeps the systemd journal on disk and sets how much space and how much time it may use. The role writes the drop-in `/etc/systemd/journald.conf.d/50-retention.conf` with `Storage=persistent` and the limits you set, and restarts journald when the file changes. A limit you leave empty keeps the journald default.
+Keeps the systemd journal on disk and sets how much space and how much time it may use, and how many lines a service may write before journald drops them. The role writes the drop-in `/etc/systemd/journald.conf.d/50-retention.conf` with `Storage=persistent` and the limits you set, and restarts journald when the file changes. A limit you leave empty keeps the journald default.
 
 ## Requirements
 
@@ -13,6 +13,7 @@ All limits are optional and take the units of journald.conf(5):
 - `sys_journald_system_max_use`: the most disk space the journal may use (`SystemMaxUse`).
 - `sys_journald_system_keep_free`: the disk space journald leaves free (`SystemKeepFree`).
 - `sys_journald_max_retention_sec`: the age after which entries go (`MaxRetentionSec`).
+- `sys_journald_rate_limit_interval_sec`, `sys_journald_rate_limit_burst`: the rate limit for each service (`RateLimitIntervalSec`, `RateLimitBurst`). `0` as interval keeps every line, which a service that logs thousands of lines a second needs.
 
 `ansible-doc -t role mindrunner.linux.sys_journald` lists the variables.
 

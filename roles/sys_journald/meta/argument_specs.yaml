@@ -24,3 +24,19 @@ argument_specs:
           MaxRetentionSec of journald.conf(5), the age after which journald
           deletes entries, for example 90d. Empty leaves the journald default,
           no age limit, so only the size limits apply.
+      sys_journald_rate_limit_interval_sec:
+        type: str
+        default: ""
+        description: >-
+          RateLimitIntervalSec of journald.conf(5), the window of the rate
+          limit for each service, for example 30s. 0 turns the rate limit
+          off, so journald keeps every line a service writes. Empty leaves
+          the journald default, 30s. A unit's own LogRateLimitIntervalSec
+          takes precedence.
+      sys_journald_rate_limit_burst:
+        type: str
+        default: ""
+        description: >-
+          RateLimitBurst of journald.conf(5), the number of lines a service
+          may write in one window before journald drops the rest and logs
+          "Suppressed N messages". Empty leaves the journald default, 10000.
