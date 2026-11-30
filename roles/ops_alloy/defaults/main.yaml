@@ -10,6 +10,7 @@ ops_alloy_config_group: alloy
 ops_alloy_config_mode: "0640"
 ops_alloy_prometheus_targets: []
 ops_alloy_loki_targets: []
+ops_alloy_journal_drop_selectors: []
 ops_alloy_hostname: "{{ inventory_hostname }}"
 ops_alloy_external_labels: {}
 ops_alloy_log_labels: "{{ {'hostname': ops_alloy_hostname} | combine(ops_alloy_external_labels) }}"

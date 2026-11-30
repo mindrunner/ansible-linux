@@ -96,6 +96,14 @@ argument_specs:
             default: ""
             no_log: true
             description: Password for basic auth.
+      ops_alloy_journal_drop_selectors:
+        type: list
+        elements: str
+        default: []
+        description:
+          - Journal lines that are not sent to O(ops_alloy_loki_targets), as selectors of the C(stage.match) block of C(loki.process).
+          - Each is a LogQL stream selector on the journal labels, optionally followed by line filters, for example C({unit="noisy.service"} !~ "WARN|ERROR").
+          - The lines stay in the journal. Alloy counts what it drops in C(loki_process_dropped_lines_total), with the reason C(journal_drop_selector).
       ops_alloy_hostname:
         type: str
         default: "{{ inventory_hostname }}"
