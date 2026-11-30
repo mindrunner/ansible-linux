@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `ops_log_archive`: the object key of a log file keeps only `A-Za-z0-9._-` of the file name. S3 answered 403 to keys with `+`, so Firedancer logs (`...GMT+00`) were never uploaded.
+
 ## 0.2.0 (2026-11-30)
 
 - `ops_alloy`: `ops_alloy_journal_drop_selectors` keeps journal lines out of Loki. Each entry is a LogQL selector with optional line filters, applied with `stage.match` and `action = "drop"`. The lines stay in the journal.
