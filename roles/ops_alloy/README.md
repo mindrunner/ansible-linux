@@ -24,6 +24,7 @@ Nothing has to be set. Without a target Alloy collects metrics and sends them no
 
 - `ops_alloy_prometheus_targets`: remote write endpoints, each with `name`, `url`, `username` and `password`. The name ends up in a component name, so use letters, digits and underscores only.
 - `ops_alloy_loki_targets`: Loki push endpoints with the same keys. Alloy ships the journal once you list one.
+- `ops_alloy_journal_drop_selectors`: journal lines that stay out of Loki, as LogQL selectors with optional line filters, such as `{unit="noisy.service"} !~ "WARN|ERROR"`. They stay in the journal.
 - `ops_alloy_external_labels`: labels for every series and every log line, such as the name of a cluster. Alloy also sets `hostname` and `instance` to `ops_alloy_hostname`, which is the inventory name unless you change it.
 - `ops_alloy_scrape_targets`: exporters to scrape, each with `job_name` and `targets`.
 - `ops_alloy_drop_metrics`, `ops_alloy_drop_labels`: regular expressions for metrics and labels that should not be sent.

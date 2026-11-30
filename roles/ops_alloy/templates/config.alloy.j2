@@ -410,8 +410,24 @@ loki.source.journal "journal" {
     {{ '%-10s' | format(label) }} = "{{ value }}",
 {% endfor %}
   }
+{% if ops_alloy_journal_drop_selectors | length > 0 %}
+  forward_to = [loki.process.journal.receiver]
+}
+
+loki.process "journal" {
+{% for selector in ops_alloy_journal_drop_selectors %}
+  stage.match {
+    selector            = {{ selector | to_json }}
+    action              = "drop"
+    drop_counter_reason = "journal_drop_selector"
+  }
+{% endfor %}
   forward_to = [{{ loki_receivers() }}]
 }
+{% else %}
+  forward_to = [{{ loki_receivers() }}]
+}
+{% endif %}
 
 {% if ops_alloy_docker_logs_enabled %}
 discovery.docker "containers" {
