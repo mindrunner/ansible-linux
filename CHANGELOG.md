@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 (2026-11-30)
 
 - `ops_log_archive`: the object key of a log file keeps only `A-Za-z0-9._-` of the file name. S3 answered 403 to keys with `+`, so Firedancer logs (`...GMT+00`) were never uploaded.
 
