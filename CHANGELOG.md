@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.2 (2026-11-30)
 
 - `ops_log_archive`: log files are streamed to zstd in 1 MB blocks. The first upload of a Firedancer log read the whole file into memory (1.3 GB on one host); with a 500 MB test file the peak is now 17 MB instead of 969 MB.
 
