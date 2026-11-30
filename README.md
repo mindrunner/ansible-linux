@@ -78,7 +78,7 @@ Add the collection to your `requirements.yaml` and pin a tag:
 collections:
   - name: git+https://github.com/mindrunner/ansible-linux.git
     type: git
-    version: v0.1.0
+    version: v0.1.1
 ```
 
 ```sh
