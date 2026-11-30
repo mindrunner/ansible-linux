@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-11-30)
 
 - `ops_alloy`: `ops_alloy_journal_drop_selectors` keeps journal lines out of Loki. Each entry is a LogQL selector with optional line filters, applied with `stage.match` and `action = "drop"`. The lines stay in the journal.
 - `sys_journald`: `sys_journald_rate_limit_interval_sec` and `sys_journald_rate_limit_burst` set the rate limit for each service. `0` as interval turns it off.
