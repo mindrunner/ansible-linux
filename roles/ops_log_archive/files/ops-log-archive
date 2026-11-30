@@ -75,10 +75,32 @@ def write_rest_of_journal(lines, units, out):
         out.write(journal_line(entry).encode("utf-8", "replace"))
 
 
-def complete_lines(data):
-    """The part of data up to its last newline, so no line is split."""
-    end = data.rfind(b"\n")
-    return data[: end + 1] if end >= 0 else b""
+def last_line_end(f, start, size, block=1 << 20):
+    """The offset after the last newline between start and size, so no line is split.
+
+    Returns start when that range holds no complete line. Reads backwards in
+    blocks, so a large file is never held in memory.
+    """
+    pos = size
+    while pos > start:
+        begin = max(start, pos - block)
+        f.seek(begin)
+        found = f.read(pos - begin).rfind(b"\n")
+        if found >= 0:
+            return begin + found + 1
+        pos = begin
+    return start
+
+
+def copy_range(f, start, end, dst, block=1 << 20):
+    f.seek(start)
+    left = end - start
+    while left > 0:
+        chunk = f.read(min(block, left))
+        if not chunk:
+            raise RuntimeError(f"{f.name} shrank while it was read")
+        dst.write(chunk)
+        left -= len(chunk)
 
 
 class CountingWriter:
@@ -97,8 +119,8 @@ class Archive:
         self.workdir = workdir
         self.uploaded = 0
 
-    def compress(self, src_cmd=None, data=None, writer=None):
-        """Runs zstd on the output of a command, on bytes, or on what writer writes.
+    def compress(self, src_cmd=None, writer=None):
+        """Runs zstd on the output of a command, or on what writer writes.
 
         Returns the path of the compressed file, or None when there was nothing to compress.
         """
@@ -122,8 +144,9 @@ class Archive:
                     zstd.kill()
                     raise RuntimeError(f"{src_cmd[0]} exited with {src.returncode}")
             else:
-                zstd.stdin.write(data)
-                size = len(data)
+                counted = CountingWriter(zstd.stdin)
+                writer(counted)
+                size = counted.size
             zstd.stdin.close()
             if zstd.wait() != 0:
                 raise RuntimeError(f"zstd exited with {zstd.returncode}")
@@ -176,12 +199,11 @@ class Archive:
                 old = state.get(path)
                 offset = old["offset"] if old and old["inode"] == st.st_ino and old["offset"] <= st.st_size else 0
                 with open(path, "rb") as f:
-                    f.seek(offset)
-                    data = complete_lines(f.read(st.st_size - offset))
-                if data:
-                    tmp = self.compress(data=data)
-                    self.upload(tmp, file_key(self.cfg["prefix"], path, offset, now))
-                seen[path] = {"inode": st.st_ino, "offset": offset + len(data)}
+                    end = last_line_end(f, offset, st.st_size)
+                    if end > offset:
+                        tmp = self.compress(writer=lambda dst: copy_range(f, offset, end, dst))
+                        self.upload(tmp, file_key(self.cfg["prefix"], path, offset, now))
+                seen[path] = {"inode": st.st_ino, "offset": end}
         return seen
 
 
