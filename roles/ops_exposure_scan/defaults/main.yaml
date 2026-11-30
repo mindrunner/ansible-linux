@@ -21,3 +21,8 @@ ops_exposure_scan_scanner: ""
 # role appends the scanner's inventory name, its address and the port.
 # Empty uses the connection settings of the inventory.
 ops_exposure_scan_trigger_proxy_command: ""
+# Set on a target, not on the scanner: the scanner reads these from each
+# target's host variables (see the README).
+ops_exposure_scan_addresses: []
+ops_exposure_scan_dns: []
+ops_exposure_scan_extra_allow: []

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `ops_exposure_scan`: the argument spec lists `ops_exposure_scan_addresses`, `ops_exposure_scan_dns` and `ops_exposure_scan_extra_allow`, the variables a target sets for its scan. They were only in the README.
+
 ## 0.1.0 (2026-11-29)
 
 - First release: 36 roles and the `disk_layout` filter plugin, moved from `mindrunner.solana` 0.1.4 with their variables and defaults unchanged. Call them as `mindrunner.linux.<role>` instead of `mindrunner.solana.<role>`, and the filters as `mindrunner.linux.<filter>`.
