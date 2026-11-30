@@ -55,6 +55,10 @@ class FormatTest(unittest.TestCase):
     def test_keys(self):
         self.assertEqual(la.hour_key("h1", "agave.service", T0), "h1/agave.service/2026/11/30/20261130T11Z.log.zst")
 
+    def test_file_key_has_no_characters_s3_signs_differently(self):
+        key = la.file_key("h1", "/tmp/fd-26.11.1_2556_sol_h1_2026_11_26_GMT+00", 7, T0)
+        self.assertEqual(key, "h1/files/fd-26.11.1_2556_sol_h1_2026_11_26_GMT_00/2026/11/30/20261130T110000Z-7.log.zst")
+
     def test_journal_line(self):
         entry = {"__REALTIME_TIMESTAMP": str(T0 * 1000000 + 42), "_HOSTNAME": "h1",
                  "SYSLOG_IDENTIFIER": "sshd", "_PID": "7", "MESSAGE": "hello"}
@@ -117,7 +121,7 @@ class EndToEndTest(unittest.TestCase):
         stub.chmod(0o755)
         for d in ("state", "work", "textfile"):
             (self.tmp / d).mkdir()
-        self.log = self.tmp / "fd.log"
+        self.log = self.tmp / "fd+00.log"
         self.log.write_bytes(b"one\ntwo\npart")
         self.server = http.server.HTTPServer(("127.0.0.1", 0), FakeS3)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -159,7 +163,7 @@ class EndToEndTest(unittest.TestCase):
         keys = sorted(FakeS3.objects)
         unit_key = next(k for k in keys if "/agave.service/" in k)
         journal_key = next(k for k in keys if "/journal/" in k)
-        file_key = next(k for k in keys if "/files/fd.log/" in k)
+        file_key = next(k for k in keys if "/files/fd_00.log/" in k)
         # A unit without lines in that hour gets no object.
         self.assertFalse([k for k in keys if "/firedancer.service/" in k])
         self.assertIn(b"INFO  agave line", self.unpack(unit_key))

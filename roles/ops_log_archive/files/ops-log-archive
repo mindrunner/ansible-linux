@@ -12,6 +12,7 @@ import datetime
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -30,7 +31,10 @@ def hour_key(prefix, stream, hour):
 
 def file_key(prefix, path, offset, now):
     t = datetime.datetime.fromtimestamp(now, datetime.timezone.utc)
-    return f"{prefix}/files/{os.path.basename(path)}/{t:%Y/%m/%d}/{t:%Y%m%dT%H%M%S}Z-{offset}.log.zst"
+    # S3 rejects the SigV4 signature of a key with "+" (Firedancer log names
+    # end in "GMT+00"), so the file name keeps only characters that need no escaping.
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", os.path.basename(path))
+    return f"{prefix}/files/{name}/{t:%Y/%m/%d}/{t:%Y%m%dT%H%M%S}Z-{offset}.log.zst"
 
 
 def hours_to_archive(next_hour, now, max_catchup_hours):
