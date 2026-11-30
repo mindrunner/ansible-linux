@@ -10,3 +10,9 @@ SystemKeepFree={{ sys_journald_system_keep_free }}
 {% if sys_journald_max_retention_sec %}
 MaxRetentionSec={{ sys_journald_max_retention_sec }}
 {% endif %}
+{% if sys_journald_rate_limit_interval_sec | string | length > 0 %}
+RateLimitIntervalSec={{ sys_journald_rate_limit_interval_sec }}
+{% endif %}
+{% if sys_journald_rate_limit_burst | string | length > 0 %}
+RateLimitBurst={{ sys_journald_rate_limit_burst }}
+{% endif %}
