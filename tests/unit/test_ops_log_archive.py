@@ -75,9 +75,20 @@ class FormatTest(unittest.TestCase):
         self.assertEqual(out.getvalue().decode().count("\n"), 1)
         self.assertIn("ssh.service", out.getvalue().decode())
 
-    def test_complete_lines(self):
-        self.assertEqual(la.complete_lines(b"a\nb\nhalf"), b"a\nb\n")
-        self.assertEqual(la.complete_lines(b"half"), b"")
+    def test_last_line_end(self):
+        def end(data, start, block):
+            return la.last_line_end(io.BytesIO(data), start, len(data), block)
+        self.assertEqual(end(b"a\nb\nhalf", 0, 1 << 20), 4)
+        # The newline sits two blocks before the end.
+        self.assertEqual(end(b"a\nb\nhalf", 0, 2), 4)
+        self.assertEqual(end(b"half", 0, 2), 0)
+        # Nothing new after the stored offset.
+        self.assertEqual(end(b"a\nb\nhalf", 4, 2), 4)
+
+    def test_copy_range_in_blocks(self):
+        out = io.BytesIO()
+        la.copy_range(io.BytesIO(b"0123456789"), 2, 9, out, block=3)
+        self.assertEqual(out.getvalue(), b"2345678")
 
 
 STUB_JOURNALCTL = """#!/usr/bin/env python3
