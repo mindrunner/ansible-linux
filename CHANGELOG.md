@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-11-30)
 
 - `ops_exposure_scan`: the argument spec lists `ops_exposure_scan_addresses`, `ops_exposure_scan_dns` and `ops_exposure_scan_extra_allow`, the variables a target sets for its scan. They were only in the README.
 
