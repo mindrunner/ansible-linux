@@ -1,0 +1,23 @@
+# Managed by Ansible, do not edit.
+[Unit]
+Description=Upload the last complete hours of logs to the archive bucket
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ops-log-archive
+Group=ops-log-archive
+SupplementaryGroups=systemd-journal {{ ops_log_archive_textfile_group }}
+EnvironmentFile=/etc/ops-log-archive/credentials.env
+ExecStart=/usr/local/bin/ops-log-archive /etc/ops-log-archive/config.json
+StateDirectory=ops-log-archive
+CacheDirectory=ops-log-archive
+# Stays out of the way of the services on the host.
+Nice=19
+CPUWeight=idle
+IOSchedulingClass=idle
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=-{{ ops_log_archive_textfile_dir }}

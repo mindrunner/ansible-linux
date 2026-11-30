@@ -1,0 +1,13 @@
+{{ {
+  'endpoint': ops_log_archive_endpoint,
+  'region': ops_log_archive_region,
+  'prefix': ops_log_archive_prefix,
+  'units': ops_log_archive_units,
+  'journal_enabled': ops_log_archive_journal_enabled | bool,
+  'files': ops_log_archive_files,
+  'max_catchup_hours': ops_log_archive_max_catchup_hours | int,
+  'zstd_level': ops_log_archive_zstd_level | int,
+  'textfile_dir': ops_log_archive_textfile_dir,
+  'state_dir': '/var/lib/ops-log-archive',
+  'work_dir': '/var/cache/ops-log-archive',
+} | to_nice_json }}

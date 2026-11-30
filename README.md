@@ -19,6 +19,7 @@ The roles came from [mindrunner.solana](https://github.com/mindrunner/ansible-so
 | `ops_dns` | Manages Cloudflare DNS records that point at the host |
 | `ops_exposure_scan` | Scans hosts from outside and reports every open port their firewall variables do not allow |
 | `ops_kernel_build` | Builds kernel.org kernels as Debian packages and publishes them to an artifact store |
+| `ops_log_archive` | Uploads the journal and log files to an S3 bucket every hour |
 | `ops_telegraf` | Installs Telegraf as a bridge from InfluxDB line protocol to Prometheus |
 | `sys_auditd` | Installs auditd with a watch rule set and sends audit events to syslog |
 | `sys_bind` | Runs BIND as resolver and as secondary, primary and dynamic DNS server |

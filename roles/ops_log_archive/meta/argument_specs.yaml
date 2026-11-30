@@ -1,0 +1,72 @@
+---
+argument_specs:
+  main:
+    short_description: Uploads the journal and log files to an S3 bucket every hour
+    description:
+      - A timer runs C(/usr/local/bin/ops-log-archive) a few minutes after every full hour.
+      - Each run uploads every complete hour of the journal since the last run, compressed with zstd.
+      - It also uploads the lines appended to O(ops_log_archive_files) since then.
+      - A failed upload is retried on the next run. The state is in C(/var/lib/ops-log-archive).
+    options:
+      ops_log_archive_bucket:
+        type: str
+        required: true
+        description: Name of the bucket.
+      ops_log_archive_region:
+        type: str
+        required: true
+        description: Region of the bucket, which the request signature (AWS SigV4) needs.
+      ops_log_archive_access_key_id:
+        type: str
+        required: true
+        description: Access key ID of an account that may put objects into the bucket.
+      ops_log_archive_secret_access_key:
+        type: str
+        required: true
+        no_log: true
+        description: Secret access key of that account.
+      ops_log_archive_endpoint:
+        type: str
+        default: "https://{{ ops_log_archive_bucket }}.s3.{{ ops_log_archive_region }}.amazonaws.com"
+        description: URL of the bucket. Another S3 API, such as Cloudflare R2 or MinIO, goes here.
+      ops_log_archive_prefix:
+        type: str
+        default: "{{ inventory_hostname }}"
+        description: First part of every object key. Keys are C(<prefix>/<unit or journal>/YYYY/MM/DD/YYYYMMDDTHHZ.log.zst).
+      ops_log_archive_units:
+        type: list
+        elements: str
+        default: []
+        description:
+          - Units whose lines go into objects of their own, in the format the program wrote them (C(journalctl -o cat)).
+          - Their lines are not repeated in the C(journal) objects.
+      ops_log_archive_journal_enabled:
+        type: bool
+        default: true
+        description: Upload the rest of the journal, in the format of C(journalctl -o short-iso-precise) in UTC.
+      ops_log_archive_files:
+        type: list
+        elements: str
+        default: []
+        description:
+          - Glob patterns of log files that a program appends to.
+          - Each run uploads the complete lines added since the last run as C(<prefix>/files/<file name>/YYYY/MM/DD/<time>Z-<offset>.log.zst).
+          - A file that was replaced or truncated is read from the start again.
+      ops_log_archive_max_catchup_hours:
+        type: int
+        default: 72
+        description: The most hours one run uploads after the archive was stopped. Older hours are skipped.
+      ops_log_archive_zstd_level:
+        type: int
+        default: 3
+        description: Compression level of zstd.
+      ops_log_archive_textfile_dir:
+        type: str
+        default: "{{ host_textfile_dir | default('/var/lib/alloy/textcollector') }}"
+        description:
+          - Directory of the textfile collector, where the run writes C(ops_log_archive.prom).
+          - The metric C(ops_log_archive_last_success_timestamp_seconds) is the time of the last run without error.
+      ops_log_archive_textfile_group:
+        type: str
+        default: alloy
+        description: Group that may write into O(ops_log_archive_textfile_dir). The archive account joins it.
