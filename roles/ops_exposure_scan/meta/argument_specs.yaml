@@ -20,6 +20,28 @@ argument_specs:
           - The allowed ports of each one come from its own firewall variables, such as C(sys_ufw_ports) and C(sys_ufw_docker_allow).
           - The README lists the variables a target can set for the scan.
           - The role writes them sorted by name, so the order of the list does not matter.
+      ops_exposure_scan_addresses:
+        type: list
+        default: []
+        elements: str
+        description:
+          - Set on a target, not on the scanner. The scanner reads it from the target's host variables.
+          - Addresses of the target to scan, for example its IPv6 address next to C(ansible_host).
+          - Unset on the target, the scan uses the target's C(ansible_host).
+      ops_exposure_scan_dns:
+        type: list
+        default: []
+        elements: str
+        description:
+          - Set on a target, not on the scanner. The scanner reads it from the target's host variables.
+          - Names that are resolved at scan time, for targets with changing addresses.
+      ops_exposure_scan_extra_allow:
+        type: list
+        default: []
+        elements: dict
+        description:
+          - Set on a target, not on the scanner. The scanner reads it from the target's host variables.
+          - "More allowed ports of the target, as a list of C({proto: udp, port_from: 60000, port_to: 61000})."
       ops_exposure_scan_targets_file:
         type: str
         default: targets
