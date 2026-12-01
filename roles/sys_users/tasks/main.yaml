@@ -74,3 +74,41 @@
   when:
     - sys_users_htoprc_src | length > 0
     - _sys_users_account.home is defined
+
+- name: Check the accounts to remove
+  ansible.builtin.assert:
+    that:
+      - sys_users_absent | intersect(sys_users_accounts | map(attribute='username')) | length == 0
+      - "'root' not in sys_users_absent"
+      - (ansible_user | default('')) not in sys_users_absent
+    fail_msg: >-
+      sys_users_absent must not name root, the account Ansible logs in with,
+      or an account in sys_users_accounts.
+  when: sys_users_absent | length > 0
+
+- name: Find the sudoers drop-ins
+  ansible.builtin.find:
+    paths: /etc/sudoers.d
+    file_type: file
+  register: _sys_users_sudoers_dropins
+  when: sys_users_absent | length > 0
+
+# Installers give their first account a sudo rule of its own, such as
+# "ubuntu ALL=(ALL) NOPASSWD:ALL" in cloud-init's 90-cloud-init-users. The
+# rule would outlive the account and apply to the next account of that name.
+- name: Remove the sudo rules of the removed accounts
+  ansible.builtin.lineinfile:
+    path: "{{ item.0.path }}"
+    regexp: '^{{ item.1 | regex_escape }}\s'
+    state: absent
+    validate: visudo -cf %s
+  loop: "{{ (_sys_users_sudoers_dropins.files | default([])) | product(sys_users_absent) | list }}"
+  loop_control:
+    label: "{{ item.0.path }}: {{ item.1 }}"
+
+- name: Remove the accounts
+  ansible.builtin.user:
+    name: "{{ item }}"
+    state: absent
+    remove: true
+  loop: "{{ sys_users_absent }}"
