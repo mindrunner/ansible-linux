@@ -1,4 +1,9 @@
 ---
+- name: Create the service account
+  ansible.builtin.include_tasks: account.yaml
+
+- name: Clear the earlier project directories
+  ansible.builtin.include_tasks: previous.yaml
 - name: Create the project directory
   ansible.builtin.file:
     path: "{{ ops_cadvisor_dir }}"
@@ -7,6 +12,14 @@
     group: "{{ ops_cadvisor_group }}"
     mode: "0755"
   register: _ops_cadvisor_dir
+
+- name: Give the moved project directory to its owner
+  ansible.builtin.file:
+    path: "{{ ops_cadvisor_dir }}"
+    owner: "{{ ops_cadvisor_user }}"
+    group: "{{ ops_cadvisor_group }}"
+    recurse: true
+  when: _ops_cadvisor_moved is not skipped
 
 - name: Write the Compose file
   ansible.builtin.template:

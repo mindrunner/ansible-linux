@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `ops_cadvisor`, `app_dl`, `app_caddy`: a user or group other than root that does not exist yet is created as a system account with no login shell, so each service can own its files under an account of its own. Existing accounts are left as they are.
+- `ops_cadvisor`, `app_dl`, `app_caddy`: `*_previous_dirs` lists project directories of earlier installs. The role stops the Compose project in each, moves the first one to the new project directory if that does not exist yet (the data of `app_dl` and the certificates of `app_caddy` go with it, and the moved files get the new owner), and removes the others.
+
 ## 0.2.3 (2026-12-01)
 
 - `sys_users`: `sys_users_absent` removes the accounts it names, with their home directory, and deletes the lines in `/etc/sudoers.d` that start with their name, such as the `ubuntu` rule cloud-init writes to `90-cloud-init-users`. The role refuses root, the account Ansible logs in with and accounts that are also in `sys_users_accounts`.

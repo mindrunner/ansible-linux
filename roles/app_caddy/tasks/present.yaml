@@ -49,6 +49,14 @@
     mode: "0755"
   register: _app_caddy_dir
 
+- name: Give the moved project directory to its owner
+  ansible.builtin.file:
+    path: "{{ app_caddy_dir }}"
+    owner: "{{ app_caddy_user }}"
+    group: "{{ app_caddy_group }}"
+    recurse: true
+  when: _app_caddy_moved is not skipped
+
 # Caddy reads the file through a bind mount of the file itself, so it only
 # sees a new version after a restart.
 - name: Write the Caddyfile

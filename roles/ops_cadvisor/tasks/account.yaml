@@ -1,0 +1,28 @@
+---
+# A user other than root gets a system account of its own, with a group of the
+# same name and no login shell. An account that exists already is left as it is.
+- name: Create the group of the service
+  ansible.builtin.group:
+    name: "{{ ops_cadvisor_group }}"
+    system: true
+  when: ops_cadvisor_group != 'root'
+
+- name: Look for the service account
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ ops_cadvisor_user }}"
+    fail_key: false
+  register: _ops_cadvisor_account
+  when: ops_cadvisor_user != 'root'
+
+- name: Create the service account
+  ansible.builtin.user:
+    name: "{{ ops_cadvisor_user }}"
+    group: "{{ ops_cadvisor_group }}"
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ ops_cadvisor_dir }}"
+    create_home: false
+  when:
+    - ops_cadvisor_user != 'root'
+    - _ops_cadvisor_account.ansible_facts.getent_passwd[ops_cadvisor_user] is none

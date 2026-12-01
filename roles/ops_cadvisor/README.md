@@ -18,6 +18,8 @@ Nothing has to be set.
 - `ops_cadvisor_port`: the port on 127.0.0.1, 18080 by default.
 - `ops_cadvisor_args`: arguments for cAdvisor. `--disable_metrics=...` cuts metric families you do not use.
 - `ops_cadvisor_dir`: the directory of the Compose project.
+- `ops_cadvisor_user` and `ops_cadvisor_group`: the owner of the project, root by default. A name that does not exist yet becomes a system account with no login shell. The container itself runs as root, because cAdvisor reads the Docker state of the host.
+- `ops_cadvisor_previous_dirs`: earlier project directories. The role stops the project there and removes them.
 
 `ansible-doc -t role mindrunner.linux.ops_cadvisor` lists the variables.
 

@@ -2,6 +2,7 @@
 app_dl_dir: /opt/dl
 app_dl_user: root
 app_dl_group: root
+app_dl_previous_dirs: []
 app_dl_data_dirs: []
 app_dl_caddy_version: 2.11.9
 app_dl_webdav_version: v0.0.0-20260127042217-fa2f366b0d75
