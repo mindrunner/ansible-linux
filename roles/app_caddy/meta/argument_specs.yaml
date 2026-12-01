@@ -32,11 +32,24 @@ argument_specs:
       app_caddy_user:
         type: str
         default: root
-        description: Owner of the project directory and the files in it.
+        description:
+          - Owner of the project directory and the files in it.
+          - A user other than root that does not exist yet gets a system account, with C(app_caddy_dir) as home directory and no login shell.
+          - An existing account is left as it is.
       app_caddy_group:
         type: str
         default: root
-        description: Group of the project directory and the files in it.
+        description:
+          - Group of the project directory and the files in it.
+          - A group other than root that does not exist yet is created as a system group.
+      app_caddy_previous_dirs:
+        type: list
+        elements: path
+        default: []
+        description:
+          - Project directories of earlier installs, such as C(/home/ubuntu/docker/caddy).
+          - The role stops the Compose project in each of them.
+          - The first one that exists moves to C(app_caddy_dir) if that does not exist yet, so the data in it stays. The others are removed.
       app_caddy_acme_email:
         type: str
         default: ""

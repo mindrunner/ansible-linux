@@ -7,3 +7,4 @@ ops_cadvisor_memory_limit: ""
 ops_cadvisor_dir: /opt/cadvisor
 ops_cadvisor_user: root
 ops_cadvisor_group: root
+ops_cadvisor_previous_dirs: []

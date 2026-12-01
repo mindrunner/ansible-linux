@@ -1,4 +1,11 @@
 ---
+- name: Create the service account
+  ansible.builtin.include_tasks: account.yaml
+  when: app_caddy_state == 'present'
+
+- name: Clear the earlier project directories
+  ansible.builtin.include_tasks: previous.yaml
+
 - name: Install Caddy
   ansible.builtin.include_tasks: present.yaml
   when: app_caddy_state == 'present'

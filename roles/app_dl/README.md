@@ -10,6 +10,8 @@ Docker Engine with the compose plugin, for example from `mindrunner.linux.sys_do
 
 - `app_dl_download_htpasswd` and `app_dl_upload_htpasswd`: the bcrypt hashes of the two passwords. `caddy hash-password` prints one.
 - `app_dl_dir`: where the project lives, `/opt/dl` by default. The files are served from its subdirectory `data`.
+- `app_dl_user` and `app_dl_group`: the owner of the project, root by default. A name that does not exist yet becomes a system account with no login shell.
+- `app_dl_previous_dirs`: earlier project directories. The role stops the project there and moves the first one to `app_dl_dir`, with its data, if that does not exist yet.
 - `app_dl_network_mode`: `host` to listen on port 80 of the host. By default the container is only on the network of its project.
 
 `ansible-doc -t role mindrunner.linux.app_dl` lists the variables.
