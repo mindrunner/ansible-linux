@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.3 (2026-12-01)
 
 - `sys_users`: `sys_users_absent` removes the accounts it names, with their home directory, and deletes the lines in `/etc/sudoers.d` that start with their name, such as the `ubuntu` rule cloud-init writes to `90-cloud-init-users`. The role refuses root, the account Ansible logs in with and accounts that are also in `sys_users_accounts`.
 
