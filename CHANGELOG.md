@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `sys_users`: `sys_users_absent` removes the accounts it names, with their home directory, and deletes the lines in `/etc/sudoers.d` that start with their name, such as the `ubuntu` rule cloud-init writes to `90-cloud-init-users`. The role refuses root, the account Ansible logs in with and accounts that are also in `sys_users_accounts`.
+
 ## 0.2.2 (2026-11-30)
 
 - `ops_log_archive`: log files are streamed to zstd in 1 MB blocks. The first upload of a Firedancer log read the whole file into memory (1.3 GB on one host); with a 500 MB test file the peak is now 17 MB instead of 969 MB.

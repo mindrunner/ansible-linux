@@ -35,6 +35,14 @@ argument_specs:
               - Public keys for the account's C(authorized_keys) file.
               - Every key that is not in this list is removed from the file.
               - With an empty list the role does not touch the file.
+      sys_users_absent:
+        type: list
+        elements: str
+        default: []
+        description:
+          - Accounts to remove, with their home directory and mail spool.
+          - The role also deletes every line in C(/etc/sudoers.d) that starts with the name of such an account.
+          - The list must not name V(root), the account Ansible logs in with, or an account in O(sys_users_accounts).
       sys_users_admin_group:
         type: str
         default: "{{ 'wheel' if ansible_facts['os_family'] == 'Archlinux' else 'sudo' }}"
