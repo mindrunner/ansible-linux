@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 (2026-12-03)
+
+- `ops_exposure_scan`: the SSH port of a target is `sys_ufw_ssh_port`, without it the shared `host_ssh_port`, and without both 22. A target that set only `host_ssh_port` had port 22 left out of the scan and its real SSH port reported as open.
+- `galaxy.yml`: each dependency has an upper bound below its next major version, which CI has not tested: `ansible.posix` <3.0.0, `artis3n.tailscale` <2.0.0, `community.crypto` <4.0.0, `community.docker` <6.0.0, `community.general` <15.0.0, `kewlfft.aur` <1.0.0.
+- The built archive leaves out `.ansible-lint`, `.gitignore`, the `.ansible`, `.pytest_cache` and `__pycache__` directories, `.claude`, `.venv*` and `*.tar.gz`.
+- The collection is published to Ansible Galaxy. A pushed `v*` tag runs `.github/workflows/release.yaml`, which checks the tag against `galaxy.yml` and `CHANGELOG.md`, runs the tests, publishes the archive and creates the GitHub release. README and `docs/role-standard.md` describe the install from Galaxy first and from git second.
+- `docs/role-standard.md` names the roles that read variables of another role (`sys_disk_init`, `sys_disk_discover`, `ops_exposure_scan`) and why. `docs/shared-variables.md` lists `ops_log_archive` as a reader of `host_textfile_dir` and `ops_exposure_scan` as a reader of `host_ssh_port`.
+
 ## 0.3.0 (2026-12-01)
 
 - `ops_cadvisor`, `app_dl`, `app_caddy`: a user or group other than root that does not exist yet is created as a system account with no login shell, so each service can own its files under an account of its own. Existing accounts are left as they are.
