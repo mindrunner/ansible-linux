@@ -20,7 +20,9 @@
 {%     endfor %}
 {%   endfor %}
 {%   if hv.sys_ufw_ssh_public_enabled | default(true) | bool %}
-{%     set _ = allow.append({'proto': 'tcp', 'port_from': hv.sys_ufw_ssh_port | default(22) | int, 'port_to': hv.sys_ufw_ssh_port | default(22) | int}) %}
+{#     sys_ufw takes its SSH port from host_ssh_port, but a role default never shows up in hostvars. #}
+{%     set ssh_port = hv.sys_ufw_ssh_port | default(hv.host_ssh_port | default(22)) | int %}
+{%     set _ = allow.append({'proto': 'tcp', 'port_from': ssh_port, 'port_to': ssh_port}) %}
 {%   endif %}
 {%   set allow = allow + hv.ops_exposure_scan_extra_allow | default([]) %}
 {%   set exclude = [] %}
