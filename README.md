@@ -84,7 +84,7 @@ To pin a version, add it to your `requirements.yaml`:
 ```yaml
 collections:
   - name: mindrunner.linux
-    version: 0.3.0
+    version: 0.3.1
 ```
 
 ```sh
@@ -97,7 +97,7 @@ You can also install it from git and pin a tag:
 collections:
   - name: git+https://github.com/mindrunner/ansible-linux.git
     type: git
-    version: v0.3.0
+    version: v0.3.1
 ```
 
 The collection needs ansible-core 2.19 or newer.
