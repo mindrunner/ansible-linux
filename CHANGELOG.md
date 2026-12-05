@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-05)
 
 - `sys_packages`: `sys_packages_testing_install` installs the listed packages from Arch Linux's `extra-testing` repository while it has a newer version than the stable repositories. The role adds `[extra-testing]` after `[extra]` in `/etc/pacman.conf` with `Usage = Sync Search`, so `pacman -Syu` and dependencies still come only from the stable repositories. An empty list (the default) leaves `/etc/pacman.conf` as it was.
 
