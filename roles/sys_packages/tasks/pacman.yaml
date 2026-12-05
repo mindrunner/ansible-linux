@@ -1,9 +1,12 @@
 ---
+# remove_nosave, not extra_args: --nosave. The module first lists what it
+# would remove with --print, and pacman refuses --print together with
+# --nosave ("may not be used together").
 - name: Remove the unwanted packages
   community.general.pacman:
     name: "{{ sys_packages_purge }}"
     state: absent
-    extra_args: --nosave
+    remove_nosave: true
   when: sys_packages_purge | length > 0
   notify: Update the initramfs
 
@@ -11,7 +14,7 @@
   community.general.pacman:
     name: "{{ sys_packages_blocked }}"
     state: absent
-    extra_args: --nosave
+    remove_nosave: true
   when: sys_packages_blocked | length > 0
 
 # pacman has no pin that forbids an install. IgnorePkg keeps the packages out

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `sys_packages`: on Arch Linux, `sys_packages_purge` and `sys_packages_blocked` failed with "failed to list package(s) to remove" as soon as one of the listed packages was installed. The tasks passed `--nosave` in `extra_args`, and `community.general.pacman` first runs `pacman --remove --print`, which pacman refuses together with `--nosave`. They use the module's `remove_nosave` option now, which needs `community.general` 4.6.0 or newer (the minimum in `galaxy.yml` was 1.0.0).
+
 ## 0.7.0 (2026-12-06)
 
 - `sys_tailscale`: breaking change: `sys_tailscale_lock_signers` (a list, default `[]`) replaces `sys_tailscale_lock_signer` (a string). Rename the variable and put the old value in a list. The role tries the signing nodes in list order and signs on the first one that is reachable and where `tailscale lock sign` succeeds. It skips the others and prints why. If none of them signs, the run fails and names each signing node with its reason. Check mode lists the signing nodes it would try. With the lock off, or with an empty list, the role behaves as before.
