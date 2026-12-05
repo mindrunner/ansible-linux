@@ -30,10 +30,16 @@
   become: true
   become_user: "{{ sys_packages_aur_user }}"
 
+# The build account's own yay config can turn on sudoloop. yay then runs
+# `sudo -v`, which is not covered by the pacman rule above and asks for a
+# password. Without a terminal that fails, and pam_faillock locks the account
+# after three tries, so every later become and the user's own sudo fail too.
+# yay 13 takes boolean options as --<option>=false.
 - name: Install the AUR packages
   kewlfft.aur.aur:
     name: "{{ sys_packages_aur_install + sys_packages_aur_install_extra }}"
     use: yay
+    extra_args: --sudoloop=false
     state: present
   become: true
   become_user: "{{ sys_packages_aur_user }}"
@@ -42,6 +48,7 @@
   kewlfft.aur.aur:
     upgrade: true
     use: yay
+    extra_args: --sudoloop=false  # see above
   become: true
   become_user: "{{ sys_packages_aur_user }}"
   when: sys_packages_upgrade_enabled
