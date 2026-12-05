@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-12-05)
 
 - `sys_packages`: yay runs with `--sudoloop=false` for the AUR install and upgrade. With `sudoloop` on in the build account's yay config, yay ran `sudo -v`, which asked for a password that Ansible cannot give. sudo failed three times and pam_faillock locked the account for 10 minutes, so later become steps and the user's own sudo failed too.
 
