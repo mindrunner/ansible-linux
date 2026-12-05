@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `sys_tailscale`: `sys_tailscale_lock_signer` names a Tailnet Lock signing node, or `localhost` for the controller. When the tailnet uses Tailnet Lock and the node key of the host is not signed, the role runs `tailscale lock sign` on that node with become and waits until the host reports its key as signed. The role now reads `tailscale lock status` on every run: when Tailnet Lock is on, the node key is not signed and `sys_tailscale_lock_signer` is `""` (the default), the run fails with the `tailscale lock sign` command to run by hand. Check mode only reports it. With the lock off nothing changes.
+
 ## 0.4.0 (2026-12-05)
 
 - `sys_packages`: `sys_packages_testing_install` installs the listed packages from Arch Linux's `extra-testing` repository while it has a newer version than the stable repositories. The role adds `[extra-testing]` after `[extra]` in `/etc/pacman.conf` with `Usage = Sync Search`, so `pacman -Syu` and dependencies still come only from the stable repositories. An empty list (the default) leaves `/etc/pacman.conf` as it was.
