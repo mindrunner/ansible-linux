@@ -25,7 +25,7 @@
     _sys_packages_aur: "{{ sys_packages_aur_install + sys_packages_aur_install_extra }}"
     # What aur.yaml installs counts as listed.
     _sys_packages_listed: >-
-      {{ sys_packages_install + sys_packages_install_extra + _sys_packages_aur
+      {{ sys_packages_install + sys_packages_install_extra + sys_packages_testing_install + _sys_packages_aur
          + (['base-devel', 'git', 'yay'] if _sys_packages_aur | length > 0 else []) }}
 
 - name: Report the difference

@@ -1,0 +1,90 @@
+#!/usr/bin/python3
+"""Decide which packages sys_packages installs from a testing repository.
+
+  pacman-testing <repo> <package>...
+
+Prints one line of JSON: for each package the version in <repo>, the version
+pacman takes without a repository prefix (the stable one), the installed
+version, and whether to install <repo>/<package>. The list `install` holds the
+targets for `pacman -S`.
+
+A package is installed from <repo> only while <repo> has a newer version than
+both the installed one and the stable one. Once the stable repositories have
+the same or a newer version, the package is left to the normal install and
+`pacman -Su`. A missing <repo> database (check mode before the first sync)
+counts as a repository without the package.
+"""
+
+import json
+import os
+import subprocess
+import sys
+
+ENV = {**os.environ, "LC_ALL": "C"}
+NOT_FOUND = ("error: target not found:", "error: database not found:")
+
+
+def run(argv):
+    return subprocess.run(argv, capture_output=True, text=True, env=ENV, check=False)
+
+
+def sync_version(target):
+    """Version pacman -S would install for target, or None when no usable
+    repository has it. -dd keeps dependencies out of the output."""
+    res = run(["pacman", "-Sddp", "--print-format", "%v", target])
+    if res.returncode != 0:
+        if any(line.startswith(NOT_FOUND) for line in res.stderr.splitlines()):
+            return None
+        raise RuntimeError(f"pacman -Sddp {target}: {res.stderr.strip()}")
+    lines = res.stdout.split()
+    return lines[-1] if lines else None
+
+
+def installed_version(name):
+    res = run(["pacman", "-Q", name])
+    if res.returncode != 0:
+        return None
+    fields = res.stdout.split()
+    return fields[1] if len(fields) == 2 else None
+
+
+def vercmp(a, b):
+    res = run(["vercmp", a, b])
+    if res.returncode != 0:
+        raise RuntimeError(f"vercmp {a} {b}: {res.stderr.strip()}")
+    return int(res.stdout.strip())
+
+
+def newer(candidate, other, cmp=vercmp):
+    return other is None or cmp(candidate, other) > 0
+
+
+def decide(name, testing, stable, installed, cmp=vercmp):
+    install = testing is not None and newer(testing, installed, cmp) and newer(testing, stable, cmp)
+    return {
+        "name": name,
+        "testing": testing,
+        "stable": stable,
+        "installed": installed,
+        "install": install,
+    }
+
+
+def main(argv):
+    if len(argv) < 2:
+        print(__doc__, file=sys.stderr)
+        return 2
+    repo, names = argv[0], argv[1:]
+    packages = [
+        decide(name, sync_version(f"{repo}/{name}"), sync_version(name), installed_version(name))
+        for name in names
+    ]
+    print(json.dumps({
+        "packages": packages,
+        "install": [f"{repo}/{p['name']}" for p in packages if p["install"]],
+    }))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
