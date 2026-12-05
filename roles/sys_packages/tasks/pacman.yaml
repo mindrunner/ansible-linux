@@ -24,6 +24,21 @@
     line: "IgnorePkg = {{ sys_packages_blocked | join(' ') }}"
   when: sys_packages_blocked | length > 0
 
+# Usage leaves out Install and Upgrade: pacman -Su and the dependency resolver
+# never take a package from the testing repository, only an explicit
+# extra-testing/<name> target does (pacman.conf(5), Usage). The block goes to
+# the end of the file, after [extra].
+- name: Configure the extra-testing repository
+  ansible.builtin.blockinfile:
+    path: /etc/pacman.conf
+    marker: "# {mark} ANSIBLE MANAGED BLOCK sys_packages extra-testing"
+    block: |
+      [extra-testing]
+      Usage = Sync Search
+      Include = /etc/pacman.d/mirrorlist
+    state: "{{ 'present' if sys_packages_testing_install | length > 0 else 'absent' }}"
+  register: _sys_packages_testing_repo
+
 - name: Read the age of the package databases
   ansible.builtin.stat:
     path: /var/lib/pacman/sync/core.db
@@ -35,6 +50,30 @@
   when: >-
     not _sys_packages_core_db.stat.exists
     or (ansible_facts['date_time']['epoch'] | int) - (_sys_packages_core_db.stat.mtime | int) > sys_packages_cache_valid_time
+    or (_sys_packages_testing_repo is changed and sys_packages_testing_install | length > 0)
+
+# Before the normal install, so a package in both lists is not installed from
+# the stable repository first. The helper only names packages whose testing
+# version is newer than the installed and the stable one.
+- name: Read the versions of the packages from extra-testing
+  ansible.builtin.script: pacman-testing extra-testing {{ sys_packages_testing_install | map('quote') | join(' ') }}
+  register: _sys_packages_testing_raw
+  changed_when: false
+  check_mode: false
+  when: sys_packages_testing_install | length > 0
+
+# script runs on a pty, so other output lands in stdout around the JSON line:
+# stderr before it, and after it the OSC 3008 sequence that systemd's
+# /etc/profile.d/80-systemd-osc-context.sh prints when the shell exits.
+- name: Install the packages from extra-testing
+  ansible.builtin.command:
+    argv: "{{ ['pacman', '-S', '--noconfirm', '--needed'] + _sys_packages_testing.install }}"
+  changed_when: true
+  vars:
+    _sys_packages_testing: "{{ _sys_packages_testing_raw.stdout_lines | select('match', '^[{]') | last | from_json }}"
+  when:
+    - sys_packages_testing_install | length > 0
+    - _sys_packages_testing.install | length > 0
 
 - name: Install the packages
   community.general.pacman:

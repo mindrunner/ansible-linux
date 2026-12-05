@@ -12,6 +12,8 @@ sys_packages_aur_install: []
 sys_packages_aur_install_extra: []
 sys_packages_aur_user: "{{ ansible_user | default('') }}"
 sys_packages_aur_sudoers_file: /etc/sudoers.d/aur-pacman
+# Arch Linux only: packages from extra-testing.
+sys_packages_testing_install: []
 # Arch Linux only: compare the explicitly installed packages with the lists.
 sys_packages_drift_report_enabled: false
 sys_packages_enforce_enabled: false

@@ -70,6 +70,16 @@ argument_specs:
         type: path
         default: /etc/sudoers.d/aur-pacman
         description: The sudoers file with the rule that lets O(sys_packages_aur_user) run pacman without a password.
+      sys_packages_testing_install:
+        type: list
+        elements: str
+        default: []
+        description:
+          - Arch Linux only. Packages to install from the C(extra-testing) repository while it has a newer version than the stable repositories.
+          - With a non-empty list the role adds C([extra-testing]) at the end of C(/etc/pacman.conf) with C(Usage = Sync Search).
+          - C(pacman -Su) and dependencies then never come from it, only the listed packages, installed as C(extra-testing/<name>).
+          - Once the stable repositories have the same or a newer version, the role leaves the package to the normal upgrade.
+          - An empty list removes the repository from C(/etc/pacman.conf) again.
       sys_packages_drift_report_enabled:
         type: bool
         default: false
