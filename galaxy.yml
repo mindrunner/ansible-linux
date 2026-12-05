@@ -20,7 +20,7 @@ dependencies:
   artis3n.tailscale: ">=1.2.1"
   community.crypto: ">=1.0.0"
   community.docker: ">=3.6.0"
-  community.general: ">=1.0.0"
+  community.general: ">=4.6.0"
   kewlfft.aur: ">=0.11.0"
 repository: https://github.com/mindrunner/ansible-linux
 documentation: https://github.com/mindrunner/ansible-linux/tree/main/docs

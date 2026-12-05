@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `sys_packages`: on Arch Linux, `sys_packages_purge` and `sys_packages_blocked` failed with "failed to list package(s) to remove" as soon as one of the listed packages was installed. The tasks passed `--nosave` in `extra_args`, and `community.general.pacman` first runs `pacman --remove --print`, which pacman refuses together with `--nosave`. They use the module's `remove_nosave` option now, which needs `community.general` 4.6.0 or newer (the minimum in `galaxy.yml` was 1.0.0).
+
 ## 0.4.0 (2026-12-05)
 
 - `sys_packages`: `sys_packages_testing_install` installs the listed packages from Arch Linux's `extra-testing` repository while it has a newer version than the stable repositories. The role adds `[extra-testing]` after `[extra]` in `/etc/pacman.conf` with `Usage = Sync Search`, so `pacman -Syu` and dependencies still come only from the stable repositories. An empty list (the default) leaves `/etc/pacman.conf` as it was.
