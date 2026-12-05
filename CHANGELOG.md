@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `sys_packages`: yay runs with `--sudoloop=false` for the AUR install and upgrade. With `sudoloop` on in the build account's yay config, yay ran `sudo -v`, which asked for a password that Ansible cannot give. sudo failed three times and pam_faillock locked the account for 10 minutes, so later become steps and the user's own sudo failed too.
+
 ## 0.3.0 (2026-12-01)
 
 - `ops_cadvisor`, `app_dl`, `app_caddy`: a user or group other than root that does not exist yet is created as a system account with no login shell, so each service can own its files under an account of its own. Existing accounts are left as they are.
