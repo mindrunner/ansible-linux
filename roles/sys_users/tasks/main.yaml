@@ -25,7 +25,9 @@
   when: ansible_check_mode
 
 # Exclusive: a key that is not in the list loses access. A wrong list locks
-# you out of the account.
+# you out of the account. An empty list removes every key and leaves an empty
+# file; a file that does not exist stays absent. An account without ssh_keys
+# keeps its file as it is.
 - name: Set the authorized keys
   ansible.posix.authorized_key:
     user: "{{ item.username }}"
@@ -35,7 +37,8 @@
   loop_control:
     label: "{{ item.username }}"
   when:
-    - item.ssh_keys | default([]) | length > 0
+    - item.ssh_keys is defined
+    - item.ssh_keys is not none
     - not ansible_check_mode or item.username in ansible_facts['getent_passwd']
 
 # With an empty list authorized_key removes every key and leaves an empty

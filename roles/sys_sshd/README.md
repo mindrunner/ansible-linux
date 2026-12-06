@@ -8,6 +8,8 @@ The accounts and their keys come from `mindrunner.linux.sys_users`, the firewall
 
 Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. The file has no `Include` line, so files in `/etc/ssh/sshd_config.d`, such as the ones cloud-init writes, have no effect any more. The role also removes them, unless `sys_sshd_dropin_cleanup_enabled` is `false`.
 
+sshd runs as a plain service on every distribution: `ssh.service` on Debian and Ubuntu, `sshd.service` on Arch Linux. Ubuntu 24.04 and 26.04 start sshd through `ssh.socket` by default. That socket takes its port from `sshd-socket-generator`, which reads `sshd_config` only at boot and at `systemctl daemon-reload`, so a new `Port` would not take effect until the next reboot. The role switches these hosts to the service the way the `README.Debian` of `openssh-server` describes: it links the generator to `/dev/null` in `/etc/systemd/system-generators`, disables and stops `ssh.socket` and enables `ssh.service`. Debian 13 already runs the service and only gets the generator link. sshd stops for a moment during the switch; open sessions stay.
+
 A wrong `sys_sshd_allow_users` or a key setting that does not match your accounts locks you out. Keep a second session open when you change them.
 
 ## Variables
