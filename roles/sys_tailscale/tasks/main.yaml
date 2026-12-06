@@ -62,6 +62,11 @@
     tailscale_oauth_preauthorized: "{{ _sys_tailscale_oauth_preauthorized }}"
     tailscale_up_skip: "{{ _sys_tailscale_up_skip }}"
 
+# Runs without a signing node too: a node that Tailnet Lock locks out has to
+# fail the play instead of finishing green.
+- name: Check the Tailnet Lock signature of the node
+  ansible.builtin.include_tasks: lock_sign.yaml
+
 - name: Switch off SSH forwarding with a tailscaled drop-in
   when: not sys_tailscale_ssh_forwarding_enabled
   block:

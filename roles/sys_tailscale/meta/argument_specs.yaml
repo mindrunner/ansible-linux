@@ -47,3 +47,14 @@ argument_specs:
         description:
           - If V(false), the role adds a tailscaled drop-in that switches off port and socket forwarding for Tailscale SSH.
           - If V(true), the role removes that drop-in.
+      sys_tailscale_lock_signer:
+        type: str
+        default: ""
+        description:
+          - Inventory hostname of a Tailnet Lock signing node, or V(localhost) when the controller is one.
+          - If Tailnet Lock is on and the node key of the host is not signed yet, the role runs C(tailscale lock sign) on the signing node.
+          - It then waits until the host reports its key as signed.
+          - C(tailscale lock sign) runs with C(become) on the signing node, so become has to work there.
+          - The signing node must already be a trusted signing node of the tailnet.
+          - V("") means no signing node. The role still reads the lock state on every run.
+          - Without a signing node the role fails when Tailnet Lock is on and the node key is not signed. In check mode it only reports that.
