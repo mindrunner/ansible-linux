@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 (2026-12-06)
 
 - `sys_users`: `ssh_keys: []` on an account now removes every key from its `authorized_keys` and leaves an empty file. Before, the role skipped an account with an empty list, so its old keys stayed. A file that does not exist stays absent, and an account without `ssh_keys` keeps its file as it is.
 - `sys_sshd`: sshd runs as `ssh.service` on Ubuntu too, without `ssh.socket`. Before, the role enabled `ssh.service` next to the socket that Ubuntu 24.04 and 26.04 enable by default. A changed `Port` then reached the socket only after a reboot, and a `systemctl daemon-reload` left the socket without listeners while sshd bound the port itself. The role now links `sshd-socket-generator` to `/dev/null`, stops sshd, disables and stops `ssh.socket` and starts `ssh.service`. Debian 13 already runs `ssh.service` without the socket and only gets the generator link. Arch Linux has no `ssh.socket`, and nothing changes there.
