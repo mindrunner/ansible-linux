@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.2 (2026-12-06)
 
 - `sys_tailscale`: the Tailnet Lock signer fallback now moves on to the next signing node after any failure on one, and fails the run only when all of them failed, with one reason per signing node. Before, it moved on only when a signing node was unreachable or `tailscale lock sign` returned non-zero. A failed become on a signing node, such as "Incorrect sudo password", a module error or a timeout failed the host, and the later signing nodes were never tried. The command has a 60 second timeout now. The wait for the signature is part of each attempt, so a signature that does not reach the host within a minute also moves on to the next signing node instead of failing the run.
 
