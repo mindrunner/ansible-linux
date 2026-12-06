@@ -24,6 +24,34 @@ argument_specs:
             type: str
             required: true
             description: Port with its protocol, as V(8082/tcp).
+      sys_ufw_interface_rules:
+        type: list
+        elements: dict
+        default: []
+        description:
+          - Ports that are open on one interface only, for traffic that comes in on it.
+          - Other traffic on that interface is still denied, unlike with O(sys_ufw_trusted_interfaces).
+          - A rule you take off the list stays until a run with O(sys_ufw_reset_enabled), or set its O(sys_ufw_interface_rules[].state) to V(absent).
+        options:
+          interface:
+            type: str
+            required: true
+            description: Name of the interface, such as V(tsexample).
+          port:
+            type: str
+            required: true
+            description: Port with its protocol, as V(8000/tcp), or without a protocol for both.
+          source:
+            type: str
+            default: any
+            description: Address or network in CIDR notation that may connect. The default is any source.
+          state:
+            type: str
+            default: present
+            choices:
+              - present
+              - absent
+            description: V(absent) removes a rule that an earlier run added.
       sys_ufw_trusted_interfaces:
         type: list
         elements: str

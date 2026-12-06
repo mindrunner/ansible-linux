@@ -16,6 +16,7 @@ Nothing has to be set.
 
 - `sys_ufw_ports`: ports open to everyone, like `443/tcp` or `60000:61000/udp`.
 - `sys_ufw_source_rules`: ports open to one source, as items with `source` and `port`.
+- `sys_ufw_interface_rules`: ports open on one interface only, as items with `interface` and `port`. The rest of the traffic on that interface is still denied.
 - `sys_ufw_trusted_interfaces`: interfaces on which everything is allowed. ufw filters nothing that arrives there.
 - `sys_ufw_ssh_public_enabled`: set it to `false` to close the SSH port to the internet.
 
@@ -36,4 +37,7 @@ Nothing has to be set.
         sys_ufw_source_rules:
           - source: 192.0.2.0/24
             port: 9100/tcp
+        sys_ufw_interface_rules:
+          - interface: wg0
+            port: 8000/tcp
 ```

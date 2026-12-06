@@ -14,7 +14,7 @@ Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. ufw has to be in
 
 Nothing has to be set. Without a rule no published port is reachable from outside.
 
-- `sys_ufw_docker_allow`: the published ports the outside may reach. `port` is the container port, not the host port.
+- `sys_ufw_docker_allow`: the published ports the outside may reach. `port` is the container port, not the host port. With `interface` the port is open only to traffic that comes in on that interface.
 - `sys_ufw_docker_trusted_interfaces`: interfaces whose traffic may reach every container port.
 
 `ansible-doc -t role mindrunner.linux.sys_ufw_docker` lists the variables.
@@ -36,4 +36,8 @@ Nothing has to be set. Without a rule no published port is reachable from outsid
           - port: "9100"
             proto: tcp
             source: 192.0.2.0/24
+          - port: "8080"
+            proto: tcp
+            interface: wg0
+            comment: app over the VPN only
 ```

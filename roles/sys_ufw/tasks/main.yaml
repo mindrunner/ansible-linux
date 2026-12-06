@@ -45,6 +45,20 @@
     proto: "{{ item.port.split('/')[1] }}"
   loop: "{{ sys_ufw_source_rules }}"
 
+- name: Open the ports on single interfaces
+  community.general.ufw:
+    rule: allow
+    interface: "{{ item.interface }}"
+    direction: in
+    from_ip: "{{ item.source | default('any') }}"
+    to_port: "{{ item.port.split('/')[0] }}"
+    proto: "{{ item.port.split('/')[1] | default('any') }}"
+    comment: "sys_ufw: {{ item.port }} on {{ item.interface }}"
+    delete: "{{ item.state | default('present') == 'absent' }}"
+  loop: "{{ sys_ufw_interface_rules }}"
+  loop_control:
+    label: "{{ item.port }} on {{ item.interface }} from {{ item.source | default('any') }}"
+
 - name: Allow the trusted sources to reach every port
   community.general.ufw:
     rule: allow

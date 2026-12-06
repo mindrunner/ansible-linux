@@ -25,12 +25,15 @@
     route: true
     proto: "{{ item.proto | default('any') }}"
     from_ip: "{{ item.source | default('any') }}"
+    interface_in: "{{ item.interface | default(omit) }}"
     to_port: "{{ (item.port | string) if item.port is defined else omit }}"
     comment: "sys_ufw_docker: {{ item.comment | default(item.port | default('all ports')) }}"
     delete: "{{ item.state | default('present') == 'absent' }}"
   loop: "{{ sys_ufw_docker_allow }}"
   loop_control:
-    label: "{{ item.proto | default('any') }}/{{ item.port | default('all') }} from {{ item.source | default('any') }}"
+    label: >-
+      {{ item.proto | default('any') }}/{{ item.port | default('all') }} from {{ item.source | default('any') }}{{
+      (' on ' ~ item.interface) if item.interface is defined else '' }}
 
 # The block has to be loaded before a later role starts a container.
 - name: Reload ufw now if the block changed
