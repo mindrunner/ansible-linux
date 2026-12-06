@@ -1,3 +1,12 @@
 ---
 - name: Restart tailscaled
   ansible.builtin.include_tasks: restart.yaml
+
+# Only the instances that ran before their unit or settings changed.
+- name: Restart the extra tailscaled instances
+  ansible.builtin.systemd_service:
+    name: tailscaled@{{ item }}
+    state: restarted
+    daemon_reload: true
+  loop: "{{ _sys_tailscale_instances_restart }}"
+  when: not ansible_check_mode

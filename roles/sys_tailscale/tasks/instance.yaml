@@ -1,0 +1,140 @@
+---
+# One entry of sys_tailscale_instances, included once per entry.
+- name: Set up tailscaled@{{ _sys_tailscale_instance.name }}
+  when: _sys_tailscale_instance.state | default('present') == 'present'
+  block:
+    - name: Create the directory of the instance settings
+      ansible.builtin.file:
+        path: /etc/tailscale.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write the settings of tailscaled@{{ _sys_tailscale_instance.name }}
+      ansible.builtin.template:
+        src: tailscale-instance.env.j2
+        dest: /etc/tailscale.d/tailscale{{ _sys_tailscale_instance.name }}.env
+        owner: root
+        group: root
+        mode: "0644"
+      register: _sys_tailscale_instance_env
+      notify: Restart the extra tailscaled instances
+
+    # In check mode on a new host the unit file is not written, so there is
+    # nothing systemd could start.
+    - name: Enable and start tailscaled@{{ _sys_tailscale_instance.name }}
+      ansible.builtin.systemd_service:
+        name: tailscaled@{{ _sys_tailscale_instance.name }}
+        enabled: true
+        state: started
+        daemon_reload: true
+      register: _sys_tailscale_instance_start
+      when: not ansible_check_mode or _sys_tailscale_instance_unit is not changed
+
+    # An instance that the task above has just started runs with the new
+    # settings already.
+    - name: Remember to restart tailscaled@{{ _sys_tailscale_instance.name }}
+      ansible.builtin.set_fact:
+        _sys_tailscale_instances_restart: >-
+          {{ _sys_tailscale_instances_restart + [_sys_tailscale_instance.name]
+             if (_sys_tailscale_instance_env is changed or _sys_tailscale_instance_unit is changed)
+                and _sys_tailscale_instance_start is not changed
+             else _sys_tailscale_instances_restart }}
+
+    # A failing command means the instance is not running yet, so it is not
+    # logged in.
+    - name: Read the login state of tailscaled@{{ _sys_tailscale_instance.name }}
+      ansible.builtin.command:
+        argv:
+          - tailscale
+          - --socket={{ _sys_tailscale_instance_socket }}
+          - status
+          - --json
+      register: _sys_tailscale_instance_status
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Log in the instance {{ _sys_tailscale_instance.name }}
+      ansible.builtin.include_tasks: instance_up.yaml
+      when:
+        - not ansible_check_mode
+        - >-
+          _sys_tailscale_instance_status.rc != 0
+          or (_sys_tailscale_instance_status.stdout | from_json).BackendState in ['NoState', 'NeedsLogin']
+
+    - name: Report the login check mode would do
+      ansible.builtin.debug:
+        msg: tailscaled@{{ _sys_tailscale_instance.name }} is not logged in. The run would log it in.
+      when:
+        - ansible_check_mode
+        - >-
+          _sys_tailscale_instance_status.rc != 0
+          or (_sys_tailscale_instance_status.stdout | from_json).BackendState in ['NoState', 'NeedsLogin']
+
+    # With netfilter on, the instance would accept everything on its interface
+    # before ufw sees it, and it would share the chains ts-input and
+    # ts-forward with the main instance. So it never manages netfilter, also
+    # not after a "tailscale up" by hand.
+    - name: Read the netfilter mode of tailscaled@{{ _sys_tailscale_instance.name }}
+      ansible.builtin.command:
+        argv:
+          - tailscale
+          - --socket={{ _sys_tailscale_instance_socket }}
+          - debug
+          - prefs
+      register: _sys_tailscale_instance_prefs
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    # NetfilterMode 0 is off.
+    - name: Switch off netfilter for tailscaled@{{ _sys_tailscale_instance.name }}
+      ansible.builtin.command:
+        argv:
+          - tailscale
+          - --socket={{ _sys_tailscale_instance_socket }}
+          - set
+          - --netfilter-mode=off
+      changed_when: true
+      when:
+        - _sys_tailscale_instance_prefs.rc == 0
+        - (_sys_tailscale_instance_prefs.stdout | from_json).NetfilterMode | default(0) != 0
+
+- name: Remove tailscaled@{{ _sys_tailscale_instance.name }}
+  when: _sys_tailscale_instance.state | default('present') == 'absent'
+  block:
+    # Without the logout the node stays in the tailnet until it expires.
+    # An instance that cannot log out (not running, never logged in, no
+    # network) is removed anyway.
+    - name: Log out the instance {{ _sys_tailscale_instance.name }}
+      ansible.builtin.command:
+        argv:
+          - tailscale
+          - --socket={{ _sys_tailscale_instance_socket }}
+          - logout
+      register: _sys_tailscale_instance_logout
+      changed_when: _sys_tailscale_instance_logout.rc == 0
+      failed_when: false
+
+    - name: Read the state of tailscaled@{{ _sys_tailscale_instance.name }}
+      ansible.builtin.systemd_service:
+        name: tailscaled@{{ _sys_tailscale_instance.name }}
+      register: _sys_tailscale_instance_service
+
+    - name: Stop and disable tailscaled@{{ _sys_tailscale_instance.name }}
+      ansible.builtin.systemd_service:
+        name: tailscaled@{{ _sys_tailscale_instance.name }}
+        enabled: false
+        state: stopped
+      when: _sys_tailscale_instance_service.status.LoadState | default('not-found') != 'not-found'
+
+    - name: Remove the settings and the state of tailscaled@{{ _sys_tailscale_instance.name }}
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/tailscale.d/tailscale{{ _sys_tailscale_instance.name }}.env
+        - /var/lib/tailscale{{ _sys_tailscale_instance.name }}
+        - /var/cache/tailscale{{ _sys_tailscale_instance.name }}
