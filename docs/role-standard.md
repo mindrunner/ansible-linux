@@ -131,7 +131,7 @@ The tool versions are pinned in `tests/requirements.txt`. `meta/runtime.yml` nam
 
 ## Releases
 
-The collection follows semantic versioning. A tag `vX.Y.Z` matches `version` in `galaxy.yml` and has an entry in `CHANGELOG.md`. Renaming or deleting a variable is a breaking change, and so is a default that behaves differently than before.
+The collection follows semantic versioning. A tag `vX.Y.Z` matches `version` in `galaxy.yml` and has an entry in `CHANGELOG.md`. Pushing the tag runs `.github/workflows/release.yaml`: it checks both, runs `tests/check.sh`, publishes the built archive to Ansible Galaxy and creates the GitHub release with the `CHANGELOG.md` entry as notes. Renaming or deleting a variable is a breaking change, and so is a default that behaves differently than before.
 
 To use the collection, install it from Ansible Galaxy with `ansible-galaxy collection install mindrunner.linux`, or pin a version in your `requirements.yaml`, and call roles by their full name, such as `mindrunner.linux.sys_ufw`:
 
