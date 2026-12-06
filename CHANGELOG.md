@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-06)
 
 - `sys_sshd`: `sys_sshd_dropin_cleanup_enabled` (on by default) removes every file in `/etc/ssh/sshd_config.d`, such as `50-cloud-init.conf` or the `permit-root-login.conf` of a provider image. The `sshd_config` of the role has no `Include`, so these files had no effect, but they looked like live settings.
 - `sys_users`: `sys_users_root_ssh_keys` sets root's `authorized_keys` exclusively. `[]` removes every key, so root has none. Unset (the default), the file stays as it is.
