@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.1 (2026-12-06)
 
 - `sys_packages`: on Arch Linux, `sys_packages_purge` and `sys_packages_blocked` failed with "failed to list package(s) to remove" as soon as one of the listed packages was installed. The tasks passed `--nosave` in `extra_args`, and `community.general.pacman` first runs `pacman --remove --print`, which pacman refuses together with `--nosave`. They use the module's `remove_nosave` option now, which needs `community.general` 4.6.0 or newer (the minimum in `galaxy.yml` was 1.0.0).
 
