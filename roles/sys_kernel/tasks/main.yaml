@@ -69,6 +69,28 @@
     purge: true
   when: _sys_kernel_purge | length > 0
 
+# The kernel metapackages bring a new distribution kernel with every upgrade,
+# and nothing removes the old ones. The helper keeps the running and the newest
+# distribution kernel and the ones the saved and the pending GRUB entry boot,
+# so a failed trial boot still lands on a distribution kernel.
+- name: Clean up distribution kernels
+  when:
+    - sys_kernel_distro_cleanup_enabled | bool
+    - not (_sys_kernel_distro_mode | bool)
+  block:
+    - name: Keep the fallback distribution kernels when their metapackages go
+      ansible.builtin.command:
+        argv: "{{ ['apt-mark', 'manual'] + _sys_kernel_state.distro_cleanup.mark_manual }}"
+      changed_when: true
+      when: _sys_kernel_state.distro_cleanup.mark_manual | length > 0
+
+    - name: Purge the kernel metapackages and the other distribution kernels
+      ansible.builtin.apt:
+        name: "{{ _sys_kernel_state.distro_cleanup.meta + _sys_kernel_state.distro_cleanup.purge }}"
+        state: absent
+        purge: true
+      when: (_sys_kernel_state.distro_cleanup.meta + _sys_kernel_state.distro_cleanup.purge) | length > 0
+
 - name: Install missing custom kernels
   ansible.builtin.include_tasks: install.yaml
   loop: "{{ _sys_kernel_wanted | difference(_sys_kernel_state.custom) }}"

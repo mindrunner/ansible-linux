@@ -1,6 +1,7 @@
 ---
 sys_kernel_releases: []
 sys_kernel_install_headers: false
+sys_kernel_distro_cleanup_enabled: false
 sys_kernel_download_url: ""
 sys_kernel_download_user: ""
 sys_kernel_download_password: ""

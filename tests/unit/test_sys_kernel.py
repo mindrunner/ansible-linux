@@ -140,6 +140,151 @@ class PlanTest(unittest.TestCase):
             sk.plan_boot(state(), "7.4.1-custom1", permanent=False)
 
 
+# dpkg-query output of an Ubuntu 26.04 host with the generic and HWE
+# metapackages, three distro kernels and two custom kernels.
+UBUNTU_PACKAGES = [
+    ("linux-base", "linux-base"),
+    ("linux-firmware", "linux-firmware"),
+    ("linux-generic", "linux-meta"),
+    ("linux-generic-hwe-26.04", "linux-meta-hwe-26.04"),
+    ("linux-image-generic", "linux-meta"),
+    ("linux-image-generic-hwe-26.04", "linux-meta-hwe-26.04"),
+    ("linux-headers-generic", "linux-meta"),
+    ("linux-libc-dev", "linux"),
+    ("linux-tools-common", "linux"),
+] + [
+    (f"{prefix}{abi}{suffix}", source)
+    for abi in ("7.0.0-42", "7.0.0-43", "7.0.0-44")
+    for prefix, suffix, source in (
+        ("linux-image-", "-generic", "linux-signed"),
+        ("linux-modules-", "-generic", "linux"),
+        ("linux-main-modules-zfs-", "-generic", "linux-main-signed"),
+        ("linux-headers-", "", "linux"),
+        ("linux-headers-", "-generic", "linux"),
+        ("linux-tools-", "", "linux"),
+        ("linux-tools-", "-generic", "linux"),
+    )
+] + [
+    ("linux-image-6.18.64-custom1", "linux-custom"),
+    ("linux-image-7.3.5-custom1", "linux-custom"),
+    ("linux-headers-7.3.5-custom1", "linux-custom"),
+]
+
+DEBIAN_PACKAGES = [
+    ("linux-base", "linux-base"),
+    ("linux-image-amd64", "linux-signed-amd64"),
+    ("linux-headers-amd64", "linux"),
+    ("linux-image-6.12.48+deb13-amd64", "linux-signed-amd64"),
+    ("linux-image-6.12.57+deb13-amd64", "linux-signed-amd64"),
+    ("linux-headers-6.12.48+deb13-amd64", "linux"),
+    ("linux-headers-6.12.48+deb13-common", "linux"),
+    ("linux-kbuild-6.12.48+deb13", "linux"),
+    ("linux-headers-6.12.57+deb13-amd64", "linux"),
+    ("linux-headers-6.12.57+deb13-common", "linux"),
+    ("linux-kbuild-6.12.57+deb13", "linux"),
+    ("linux-image-6.18.64-custom1", "linux-custom"),
+]
+
+UBUNTU_RELEASES = ["7.3.5-custom1", "7.0.0-44-generic", "7.0.0-43-generic", "7.0.0-42-generic", "6.18.64-custom1"]
+
+
+def ubuntu_state(**kw):
+    st = state(entries={r: path(r) for r in UBUNTU_RELEASES}, running="6.18.64-custom1",
+               saved_entry=path("6.18.64-custom1"))
+    st.update(kw)
+    return st
+
+
+def abi_packages(abi):
+    return sorted(p for p, _ in UBUNTU_PACKAGES if p.endswith((f"-{abi}", f"-{abi}-generic")))
+
+
+class DistroCleanupTest(unittest.TestCase):
+    def test_metapackages(self):
+        self.assertEqual(sk.meta_packages(UBUNTU_PACKAGES, "linux-custom"), [
+            "linux-generic", "linux-generic-hwe-26.04", "linux-headers-generic",
+            "linux-image-generic", "linux-image-generic-hwe-26.04"])
+        self.assertEqual(sk.meta_packages(DEBIAN_PACKAGES, "linux-custom"),
+                         ["linux-headers-amd64", "linux-image-amd64"])
+
+    def test_release_packages(self):
+        self.assertEqual(sk.release_packages("7.0.0-43-generic", UBUNTU_PACKAGES, "linux-custom"),
+                         abi_packages("7.0.0-43"))
+        self.assertEqual(sk.release_packages("6.12.48+deb13-amd64", DEBIAN_PACKAGES, "linux-custom"), [
+            "linux-headers-6.12.48+deb13-amd64", "linux-headers-6.12.48+deb13-common",
+            "linux-image-6.12.48+deb13-amd64", "linux-kbuild-6.12.48+deb13"])
+
+    def test_running_custom_keeps_newest_distro(self):
+        plan = sk.distro_cleanup(ubuntu_state(), UBUNTU_PACKAGES, "linux-custom", auto=set(), relations=[])
+        self.assertEqual(plan["keep"], ["7.0.0-44-generic"])
+        self.assertEqual(plan["purge"], sorted(abi_packages("7.0.0-42") + abi_packages("7.0.0-43")))
+        self.assertFalse(any("custom" in p for p in plan["purge"] + plan["meta"]))
+
+    def test_running_and_saved_distro_stay(self):
+        # First trial of a custom kernel on a host that runs an older distro
+        # kernel: the running one is the saved default and the fallback.
+        st = ubuntu_state(running="7.0.0-42-generic", saved_entry=path("7.0.0-42-generic"),
+                          next_entry=path("7.3.5-custom1"))
+        plan = sk.distro_cleanup(st, UBUNTU_PACKAGES, "linux-custom", auto=set(), relations=[])
+        self.assertEqual(plan["keep"], ["7.0.0-42-generic", "7.0.0-44-generic"])
+        self.assertEqual(plan["purge"], abi_packages("7.0.0-43"))
+
+    def test_pending_distro_entry_stays(self):
+        st = ubuntu_state(next_entry=path("7.0.0-43-generic"))
+        plan = sk.distro_cleanup(st, UBUNTU_PACKAGES, "linux-custom", auto=set(), relations=[])
+        self.assertEqual(plan["keep"], ["7.0.0-43-generic", "7.0.0-44-generic"])
+
+    def test_kept_packages_marked_manual(self):
+        auto = {"linux-image-7.0.0-44-generic", "linux-modules-7.0.0-44-generic",
+                "linux-image-7.0.0-42-generic", "linux-image-7.3.5-custom1"}
+        plan = sk.distro_cleanup(ubuntu_state(), UBUNTU_PACKAGES, "linux-custom", auto=auto, relations=[])
+        self.assertEqual(plan["mark_manual"],
+                         ["linux-image-7.0.0-44-generic", "linux-modules-7.0.0-44-generic"])
+
+    def test_what_metapackages_pulled_in_is_marked_manual(self):
+        # linux-image-generic of Ubuntu 26.04 depends on the microcode
+        # packages, linux-generic recommends ubuntu-kernel-accessories.
+        relations = sk.parse_relations(
+            "linux-image-7.0.0-44-generic, linux-firmware, intel-microcode, amd64-microcode, "
+            "linux-image-generic (= 7.0.0-44.44), linux-headers-7.0.0-42 | linux-headers-generic, "
+            "ubuntu-kernel-accessories:any")
+        auto = {"intel-microcode", "amd64-microcode", "ubuntu-kernel-accessories", "linux-headers-7.0.0-42",
+                "linux-image-7.0.0-44-generic"}
+        plan = sk.distro_cleanup(ubuntu_state(), UBUNTU_PACKAGES, "linux-custom", auto=auto, relations=relations)
+        self.assertEqual(plan["mark_manual"], ["amd64-microcode", "intel-microcode", "linux-image-7.0.0-44-generic",
+                                               "ubuntu-kernel-accessories"])
+
+    def test_parse_relations(self):
+        self.assertEqual(sk.parse_relations("a (>= 1) | b:any, c, "), ["a", "b", "c"])
+        self.assertEqual(sk.parse_relations(", "), [])
+
+    def test_shared_abi_packages_stay_with_kept_flavour(self):
+        packages = UBUNTU_PACKAGES + [("linux-image-7.0.0-44-lowlatency", "linux-signed"),
+                                      ("linux-modules-7.0.0-44-lowlatency", "linux")]
+        st = ubuntu_state(entries={**ubuntu_state()["entries"], "7.0.0-44-lowlatency": path("7.0.0-44-lowlatency")},
+                          distro="7.0.0-44-lowlatency", running="7.0.0-44-generic",
+                          saved_entry=path("7.0.0-44-generic"))
+        plan = sk.distro_cleanup(st, packages, "linux-custom", auto=set(), relations=[])
+        self.assertNotIn("linux-headers-7.0.0-44", plan["purge"])
+        self.assertNotIn("linux-image-7.0.0-44-generic", plan["purge"])
+
+    def test_debian(self):
+        st = state(entries={r: path(r) for r in ["6.18.64-custom1", "6.12.57+deb13-amd64", "6.12.48+deb13-amd64"]},
+                   running="6.18.64-custom1", saved_entry=path("6.18.64-custom1"),
+                   custom=["6.18.64-custom1"], distro="6.12.57+deb13-amd64")
+        plan = sk.distro_cleanup(st, DEBIAN_PACKAGES, "linux-custom", auto=set(), relations=[])
+        self.assertEqual(plan["keep"], ["6.12.57+deb13-amd64"])
+        self.assertEqual(plan["meta"], ["linux-headers-amd64", "linux-image-amd64"])
+        self.assertEqual(plan["purge"], sk.release_packages("6.12.48+deb13-amd64", DEBIAN_PACKAGES, "linux-custom"))
+
+    def test_nothing_to_do(self):
+        packages = [p for p in UBUNTU_PACKAGES
+                    if p[1] not in ("linux-meta", "linux-meta-hwe-26.04") and "7.0.0-4" not in p[0]
+                    or "7.0.0-44" in p[0]]
+        plan = sk.distro_cleanup(ubuntu_state(), packages, "linux-custom", auto=set(), relations=[])
+        self.assertEqual((plan["meta"], plan["purge"]), ([], []))
+
+
 class ArgumentTest(unittest.TestCase):
     def setUp(self):
         self.seen = []

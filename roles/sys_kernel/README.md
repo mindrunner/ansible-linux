@@ -1,6 +1,6 @@
 # sys_kernel
 
-Installs custom kernels built by the `ops_kernel_build` role and picks the kernel GRUB boots. A release that is not running yet gets a one-time trial boot, so a kernel that hangs falls back to the old one on the next power cycle. The role never reboots and never removes the distribution kernel, which stays as the fallback.
+Installs custom kernels built by the `ops_kernel_build` role and picks the kernel GRUB boots. A release that is not running yet gets a one-time trial boot, so a kernel that hangs falls back to the old one on the next power cycle. The role never reboots and always keeps a distribution kernel as the fallback. With `sys_kernel_distro_cleanup_enabled` it removes the kernel metapackages and the older distribution kernels, so they no longer fill /boot.
 
 ## Requirements
 
@@ -14,10 +14,13 @@ The kernels come from an HTTP artifact store as `linux-<release>-amd64.tar`, the
 - `sys_kernel_releases`: more releases to keep installed, so a switch needs no download.
 - `sys_kernel_download_url`, `sys_kernel_download_user`, `sys_kernel_download_password`: the artifact store.
 - `sys_kernel_source_name`: has to match `ops_kernel_build_source_name` of the build.
+- `sys_kernel_distro_cleanup_enabled`: purge the distribution kernel metapackages (`linux-generic`, `linux-image-amd64`, ...) and every distribution kernel except the running one, the newest one and the ones GRUB's saved and pending entries boot. Off by default.
 
 `ansible-doc -t role mindrunner.linux.sys_kernel` lists all variables.
 
 A new release takes two runs. The first run installs it and arms the trial boot. After you reboot into it, the second run makes it the saved default. If the host came back on the old kernel, the trial failed and the saved default is unchanged.
+
+With `sys_kernel_distro_cleanup_enabled`, a distribution kernel that was the saved default stays until the custom kernel has taken its place, so it goes in the third run.
 
 The helper `/usr/local/sbin/sys-kernel --source-name <name> state` prints the running kernel, the GRUB entries and the saved and pending boot entries as JSON.
 
