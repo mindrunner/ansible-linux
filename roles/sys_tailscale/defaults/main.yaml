@@ -7,4 +7,4 @@ sys_tailscale_oauth_preauthorized: false
 sys_tailscale_up_on_change_enabled: false
 sys_tailscale_upgrade_enabled: false
 sys_tailscale_ssh_forwarding_enabled: true
-sys_tailscale_lock_signer: ""
+sys_tailscale_lock_signers: []

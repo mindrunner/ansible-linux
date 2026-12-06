@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `sys_tailscale`: breaking change: `sys_tailscale_lock_signers` (a list, default `[]`) replaces `sys_tailscale_lock_signer` (a string). Rename the variable and put the old value in a list. The role tries the signing nodes in list order and signs on the first one that is reachable and where `tailscale lock sign` succeeds. It skips the others and prints why. If none of them signs, the run fails and names each signing node with its reason. Check mode lists the signing nodes it would try. With the lock off, or with an empty list, the role behaves as before.
+
 ## 0.6.0 (2026-12-06)
 
 - `sys_sshd`: `sys_sshd_dropin_cleanup_enabled` (on by default) removes every file in `/etc/ssh/sshd_config.d`, such as `50-cloud-init.conf` or the `permit-root-login.conf` of a provider image. The `sshd_config` of the role has no `Include`, so these files had no effect, but they looked like live settings.
