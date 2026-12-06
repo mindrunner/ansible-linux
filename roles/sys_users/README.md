@@ -1,6 +1,6 @@
 # sys_users
 
-Creates user accounts and sets their SSH keys, and removes the accounts you name. On request the role also lets the admin group use sudo without a password, sets the root password and gives every account an htop configuration.
+Creates user accounts and sets their SSH keys, and removes the accounts you name. On request the role also lets the admin group use sudo without a password, sets the root password and root's SSH keys, and gives every account an htop configuration.
 
 The key handling is exclusive: an account's `authorized_keys` file ends up with the keys from your list and no others. A wrong list locks you out of that account.
 
@@ -13,6 +13,7 @@ Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. Needs the `ansib
 - `sys_users_accounts`: the accounts. Each item has a `username` and can have `groups`, `admin`, `shell` and `ssh_keys`.
 - `sys_users_admin_nopasswd_enabled`: set it to `true` to give the admin group passwordless sudo. The default is off, and the role then removes its sudoers file.
 - `sys_users_root_password_hash`: a password hash for root. Without it the root password stays as it is.
+- `sys_users_root_ssh_keys`: the keys of root, exclusive like those of the accounts. `[]` removes every key from root's `authorized_keys`. Unset, the file stays as it is.
 - `sys_users_htoprc_src`: an htop configuration file on the controller. Accounts that have none get a copy.
 
 - `sys_users_absent`: accounts to remove, with their home directory and the sudo rules in `/etc/sudoers.d` that name them.

@@ -38,6 +38,15 @@
     - item.ssh_keys | default([]) | length > 0
     - not ansible_check_mode or item.username in ansible_facts['getent_passwd']
 
+# With an empty list authorized_key removes every key and leaves an empty
+# file. A file that does not exist stays absent.
+- name: Set the authorized keys of root
+  ansible.posix.authorized_key:
+    user: root
+    key: "{{ sys_users_root_ssh_keys | join('\n') }}"
+    exclusive: true
+  when: sys_users_root_ssh_keys is not none
+
 # The sudoers file of Arch Linux has the rule for wheel commented out.
 - name: Let the admin group use sudo
   ansible.builtin.copy:

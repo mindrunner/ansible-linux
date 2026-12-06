@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `sys_sshd`: `sys_sshd_dropin_cleanup_enabled` (on by default) removes every file in `/etc/ssh/sshd_config.d`, such as `50-cloud-init.conf` or the `permit-root-login.conf` of a provider image. The `sshd_config` of the role has no `Include`, so these files had no effect, but they looked like live settings.
+- `sys_users`: `sys_users_root_ssh_keys` sets root's `authorized_keys` exclusively. `[]` removes every key, so root has none. Unset (the default), the file stays as it is.
+
 ## 0.5.0 (2026-12-06)
 
 - `sys_tailscale`: `sys_tailscale_lock_signer` names a Tailnet Lock signing node, or `localhost` for the controller. When the tailnet uses Tailnet Lock and the node key of the host is not signed, the role runs `tailscale lock sign` on that node with become and waits until the host reports its key as signed. The role now reads `tailscale lock status` on every run: when Tailnet Lock is on, the node key is not signed and `sys_tailscale_lock_signer` is `""` (the default), the run fails with the `tailscale lock sign` command to run by hand. Check mode only reports it. With the lock off nothing changes.

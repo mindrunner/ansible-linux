@@ -26,6 +26,33 @@
     validate: sshd -t -f %s
   notify: Restart sshd
 
+- name: Read the drop-in directory
+  ansible.builtin.stat:
+    path: /etc/ssh/sshd_config.d
+  register: _sys_sshd_dropin_dir
+  when: sys_sshd_dropin_cleanup_enabled
+
+# The sshd_config of the role has no Include, so these files have no effect.
+# They go so that nobody takes them for the live settings, such as a
+# "PasswordAuthentication yes" from cloud-init.
+- name: Find the drop-in files
+  ansible.builtin.find:
+    paths: /etc/ssh/sshd_config.d
+    file_type: any
+    hidden: true
+  register: _sys_sshd_dropins
+  when:
+    - sys_sshd_dropin_cleanup_enabled
+    - _sys_sshd_dropin_dir.stat.isdir | default(false)
+
+- name: Remove the drop-in files
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _sys_sshd_dropins.files | default([]) }}"
+  loop_control:
+    label: "{{ item.path }}"
+
 - name: Enable and start sshd
   ansible.builtin.systemd_service:
     name: "{{ _sys_sshd_service }}"

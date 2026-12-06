@@ -6,7 +6,7 @@ The accounts and their keys come from `mindrunner.linux.sys_users`, the firewall
 
 ## Requirements
 
-Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. The file has no `Include` line, so files in `/etc/ssh/sshd_config.d`, such as the ones cloud-init writes, have no effect any more.
+Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. The file has no `Include` line, so files in `/etc/ssh/sshd_config.d`, such as the ones cloud-init writes, have no effect any more. The role also removes them, unless `sys_sshd_dropin_cleanup_enabled` is `false`.
 
 A wrong `sys_sshd_allow_users` or a key setting that does not match your accounts locks you out. Keep a second session open when you change them.
 
@@ -17,6 +17,7 @@ Nothing has to be set.
 - `sys_sshd_allow_users`: the accounts that may log in. Empty lets every account in.
 - `sys_sshd_port`: the port, from `host_ssh_port` or 22.
 - `sys_sshd_password_authentication`: off by default.
+- `sys_sshd_dropin_cleanup_enabled`: removes every file in `/etc/ssh/sshd_config.d`. On by default.
 
 `ansible-doc -t role mindrunner.linux.sys_sshd` lists the variables.
 
