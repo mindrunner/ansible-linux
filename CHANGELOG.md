@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0 (2026-12-06)
+
+- `sys_sshd`: `sys_sshd_host_keys` sets the `HostKey` lines and `sys_sshd_host_key_agent` sets `HostKeyAgent`. With both, sshd can serve host keys an agent holds, such as the TPM keys of `ssh-tpm-agent`. The defaults are the three files the template listed before and no agent, so the file of a host that sets neither stays the same. `sshd -t` fails when the agent socket cannot be reached, but it does not check that the agent holds the listed keys.
+
 ## 0.9.0 (2026-12-06)
 
 - `sys_kernel`: `sys_kernel_distro_cleanup_enabled` (off by default) purges the distribution kernel metapackages (`linux-generic`, `linux-image-generic-hwe-26.04`, `linux-image-amd64`). It also purges every installed distribution kernel except the running one, the newest one and the ones the saved and the pending GRUB entry boot. Before, every upgrade installed another distribution kernel and nothing removed the old ones, so on a host with a 1 GB /boot the role's free-space check failed before it could install the next custom release. The role marks the kept kernels as manually installed, and with them whatever the removed metapackages depend on or recommend (`linux-firmware`, the microcode packages), so `apt autoremove` does not remove them. Kept distribution kernels get no updates any more. A distribution kernel that was the saved default goes in the run after the custom kernel replaced it, so a new release now takes three runs. With `sys_kernel_default: distro` nothing changes.
