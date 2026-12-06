@@ -2,6 +2,7 @@
 - name: Choose the names of the distribution
   ansible.builtin.set_fact:
     _sys_sshd_service: "{{ 'sshd' if ansible_facts['os_family'] == 'Archlinux' else 'ssh' }}"
+    _sys_sshd_socket: "{{ 'sshd.socket' if ansible_facts['os_family'] == 'Archlinux' else 'ssh.socket' }}"
     _sys_sshd_sftp_server: "{{ '/usr/lib/ssh/sftp-server' if ansible_facts['os_family'] == 'Archlinux' else '/usr/lib/openssh/sftp-server' }}"
 
 # In check mode the unit of a first install is not there yet, and
@@ -52,6 +53,54 @@
   loop: "{{ _sys_sshd_dropins.files | default([]) }}"
   loop_control:
     label: "{{ item.path }}"
+
+# sshd runs as a plain service on every distribution. Ubuntu starts it through
+# ssh.socket by default, and the socket takes its port from
+# sshd-socket-generator, which reads sshd_config only at boot and at
+# daemon-reload. A changed Port then reached the socket only after a reboot,
+# and with the service enabled next to the socket a daemon-reload left the
+# socket without file descriptors and sshd binding the port itself. This is
+# the switch to the service that the README.Debian of openssh-server
+# describes.
+- name: Create the directory for local generator overrides
+  ansible.builtin.file:
+    path: /etc/systemd/system-generators
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Turn off the sshd socket generator
+  ansible.builtin.file:
+    src: /dev/null
+    dest: /etc/systemd/system-generators/sshd-socket-generator
+    state: link
+    force: true
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Read the state of the socket
+  ansible.builtin.systemd_service:
+    name: "{{ _sys_sshd_socket }}"
+  register: _sys_sshd_socket_unit
+
+# On Ubuntu 24.04 stopping the socket marks a socket-activated sshd as
+# stopped without ending it. The orphaned listener keeps the port, and the
+# next start of the service fails with "Address already in use". Stopping
+# sshd before the socket ends the listener; open sessions stay, because the
+# unit has KillMode=process. The next task starts sshd again.
+- name: Stop sshd before its socket
+  ansible.builtin.systemd_service:
+    name: "{{ _sys_sshd_service }}"
+    state: stopped
+  when: _sys_sshd_socket_unit.status.ActiveState == 'active'
+
+- name: Disable and stop the sshd socket
+  ansible.builtin.systemd_service:
+    name: "{{ _sys_sshd_socket }}"
+    enabled: false
+    state: stopped
+  when: _sys_sshd_socket_unit.status.LoadState != 'not-found'
 
 - name: Enable and start sshd
   ansible.builtin.systemd_service:

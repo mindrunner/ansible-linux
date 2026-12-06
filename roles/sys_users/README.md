@@ -10,7 +10,7 @@ Runs on Ubuntu 24.04 and 26.04, on Debian 13 and on Arch Linux. Needs the `ansib
 
 ## Variables
 
-- `sys_users_accounts`: the accounts. Each item has a `username` and can have `groups`, `admin`, `shell` and `ssh_keys`.
+- `sys_users_accounts`: the accounts. Each item has a `username` and can have `groups`, `admin`, `shell` and `ssh_keys`. `ssh_keys: []` removes every key from the account's `authorized_keys`. Without `ssh_keys` the file stays as it is.
 - `sys_users_admin_nopasswd_enabled`: set it to `true` to give the admin group passwordless sudo. The default is off, and the role then removes its sudoers file.
 - `sys_users_root_password_hash`: a password hash for root. Without it the root password stays as it is.
 - `sys_users_root_ssh_keys`: the keys of root, exclusive like those of the accounts. `[]` removes every key from root's `authorized_keys`. Unset, the file stays as it is.
