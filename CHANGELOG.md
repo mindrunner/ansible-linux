@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 (2026-12-06)
+
+- `sys_ufw`: `sys_ufw_interface_rules` opens single ports on single interfaces (`ufw allow in on <interface> to any port <port>`), with an optional `source` and `state: absent`. Unlike `sys_ufw_trusted_interfaces`, the rest of the traffic on that interface stays denied.
+- `sys_ufw_docker`: an item of `sys_ufw_docker_allow` takes an optional `interface`. Its route rule then matches only traffic that comes in on that interface.
+- `sys_tailscale`: `sys_tailscale_instances` runs extra tailscaled instances as `tailscaled@<name>`, each logged in to a tailnet of its own with its own state, socket, UDP port and interface (`ts<name>` by default, at most 15 characters). It logs in with an auth key or an OAuth client secret read from a file, never from the command line, and does not run `tailscale up` again once the instance is logged in. `state: absent` logs an instance out and removes it. Extra instances never manage netfilter. Once an instance is present, the role also switches netfilter off for the main instance, because every tailscaled deletes all Tailscale iptables rules when it starts or stops; ufw then has to allow the main interface, such as `tailscale0` in `sys_ufw_trusted_interfaces`. Tailnet Lock signing stays with the main instance. With the default `[]` nothing changes.
+
 ## 0.10.0 (2026-12-06)
 
 - `sys_sshd`: `sys_sshd_host_keys` sets the `HostKey` lines and `sys_sshd_host_key_agent` sets `HostKeyAgent`. With both, sshd can serve host keys an agent holds, such as the TPM keys of `ssh-tpm-agent`. The defaults are the three files the template listed before and no agent, so the file of a host that sets neither stays the same. `sshd -t` fails when the agent socket cannot be reached, but it does not check that the agent holds the listed keys.
