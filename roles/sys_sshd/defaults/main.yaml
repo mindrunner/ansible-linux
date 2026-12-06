@@ -1,6 +1,11 @@
 ---
 sys_sshd_port: "{{ host_ssh_port | default(22) }}"
 sys_sshd_address_family: any
+sys_sshd_host_keys:
+  - /etc/ssh/ssh_host_ed25519_key
+  - /etc/ssh/ssh_host_rsa_key
+  - /etc/ssh/ssh_host_ecdsa_key
+sys_sshd_host_key_agent: ""
 sys_sshd_log_level: INFO
 sys_sshd_permit_root_login: prohibit-password
 sys_sshd_pubkey_authentication: true

@@ -20,6 +20,26 @@ argument_specs:
           - any
           - inet
           - inet6
+      sys_sshd_host_keys:
+        type: list
+        elements: str
+        default:
+          - /etc/ssh/ssh_host_ed25519_key
+          - /etc/ssh/ssh_host_rsa_key
+          - /etc/ssh/ssh_host_ecdsa_key
+        description:
+          - Files sshd loads its host keys from, one C(HostKey) line each, in this order.
+          - With O(sys_sshd_host_key_agent) set, a file may be a public key whose private key the agent holds.
+          - An example is V(/etc/ssh/ssh_tpm_host_ecdsa_key.pub) of C(ssh-tpm-agent).
+          - The role does not create the keys.
+      sys_sshd_host_key_agent:
+        type: str
+        default: ""
+        description:
+          - Socket of an agent that holds the private host keys, C(HostKeyAgent), such as V(/var/tmp/ssh-tpm-agent.sock) of C(ssh-tpm-agent).
+          - The agent has to run before the role writes the file.
+          - C(sshd -t) fails when it cannot reach the socket, but it does not check that the agent holds the keys.
+          - Empty leaves C(HostKeyAgent) out, and sshd reads the private keys from the files.
       sys_sshd_log_level:
         type: str
         default: INFO
