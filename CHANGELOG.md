@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0 (2026-12-06)
+
+- `sys_kernel`: `sys_kernel_distro_cleanup_enabled` (off by default) purges the distribution kernel metapackages (`linux-generic`, `linux-image-generic-hwe-26.04`, `linux-image-amd64`). It also purges every installed distribution kernel except the running one, the newest one and the ones the saved and the pending GRUB entry boot. Before, every upgrade installed another distribution kernel and nothing removed the old ones, so on a host with a 1 GB /boot the role's free-space check failed before it could install the next custom release. The role marks the kept kernels as manually installed, and with them whatever the removed metapackages depend on or recommend (`linux-firmware`, the microcode packages), so `apt autoremove` does not remove them. Kept distribution kernels get no updates any more. A distribution kernel that was the saved default goes in the run after the custom kernel replaced it, so a new release now takes three runs. With `sys_kernel_default: distro` nothing changes.
+
 ## 0.8.0 (2026-12-06)
 
 - `sys_users`: `ssh_keys: []` on an account now removes every key from its `authorized_keys` and leaves an empty file. Before, the role skipped an account with an empty list, so its old keys stayed. A file that does not exist stays absent, and an account without `ssh_keys` keeps its file as it is.
