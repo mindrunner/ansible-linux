@@ -16,6 +16,12 @@ which sys_kernel sets in /etc/default/grub.d/.
 Custom kernels are the linux-image-* packages whose Debian source is NAME
 (default linux-custom, the default of the ops_kernel_build role). Every other
 kernel with a GRUB entry is a distro kernel.
+
+`state` also plans the distro kernel cleanup (distro_cleanup): the kernel
+metapackages, which pull in a new distro kernel on every upgrade, and the
+packages of every installed distro kernel except the running one, the newest
+one and the ones the saved and the pending GRUB entry point at. The kept
+distro kernels are the fallback of a failed trial boot.
 """
 
 import json
@@ -91,6 +97,111 @@ def custom_releases(source_name):
     return sorted(releases, key=version_key)
 
 
+# The flavour of a release is its trailing dash-separated parts that start
+# with a letter: "generic" in 7.0.0-38-generic, "cloud-amd64" in
+# 6.12.115+deb13.1-cloud-amd64.
+FLAVOUR_RE = re.compile(r"^(?P<abi>.+?)(?P<flavour>(-[a-z][a-z0-9]*)+)$")
+DISTRO_IMAGE_RE = re.compile(r"^linux-image-(unsigned-)?(?P<release>[0-9].*)$")
+DEBIAN_META_RE = re.compile(r"^linux-(image|headers)-(?!unsigned-)[a-z][a-z0-9.-]*$")
+
+
+def installed_packages():
+    """[(package, source)] of the installed linux-* packages."""
+    out = run("dpkg-query", "-W", "-f", "${Package}\t${source:Package}\t${db:Status-Status}\n", "linux-*")
+    packages = []
+    for line in out.splitlines():
+        parts = line.split("\t")
+        if len(parts) == 3 and parts[2] == "installed":
+            packages.append((parts[0], parts[1]))
+    return packages
+
+
+def distro_releases(packages, source_name):
+    """Releases of the installed distro kernel images."""
+    releases = set()
+    for package, source in packages:
+        match = DISTRO_IMAGE_RE.match(package)
+        if match and source != source_name:
+            releases.add(match.group("release"))
+    return sorted(releases, key=version_key)
+
+
+def release_packages(release, packages, source_name):
+    """Installed packages that belong to a distro kernel release: the ones
+    named after the release (image, modules, headers, tools of its flavour)
+    and the flavour-independent ones of its ABI (linux-headers-7.0.0-38,
+    linux-tools-7.0.0-38, linux-headers-6.12.115+deb13.1-common,
+    linux-kbuild-6.12.115+deb13.1)."""
+    match = FLAVOUR_RE.match(release)
+    abi = match.group("abi") if match else release
+    suffixes = (f"-{release}", f"-{abi}", f"-{abi}-common")
+    return sorted(p for p, source in packages
+                  if source != source_name and p.startswith("linux-") and p.endswith(suffixes))
+
+
+def meta_packages(packages, source_name):
+    """Installed kernel metapackages: Ubuntu's linux-meta* sources
+    (linux-generic, linux-image-generic-hwe-26.04, linux-headers-virtual, ...)
+    and Debian's linux-image-<flavour> and linux-headers-<flavour>
+    (linux-image-amd64, linux-image-cloud-amd64)."""
+    return sorted(p for p, source in packages
+                  if source != source_name
+                  and (source.startswith("linux-meta") or DEBIAN_META_RE.match(p)))
+
+
+def parse_relations(field):
+    """Package names in a Depends or Recommends field, every alternative
+    included: "a (>= 1) | b:any, c" gives [a, b, c]."""
+    names = []
+    for group in field.split(","):
+        for alternative in group.split("|"):
+            name = alternative.strip().split(" ")[0].split(":")[0]
+            if name:
+                names.append(name)
+    return names
+
+
+def meta_relations(metas):
+    """Package names the metapackages depend on or recommend."""
+    if not metas:
+        return []
+    out = run("dpkg-query", "-W", "-f", "${Depends}, ${Recommends}\n", *metas)
+    return sorted({name for line in out.splitlines() for name in parse_relations(line)})
+
+
+def distro_cleanup(st, packages, source_name, auto, relations):
+    """Plan of the distro kernel cleanup. `auto` holds the packages apt marks
+    as automatically installed, `relations` what the metapackages depend on
+    or recommend."""
+    installed = distro_releases(packages, source_name)
+    by_path = {path: release for release, path in st["entries"].items()}
+    keep = {st["running"], st["distro"], by_path.get(st["saved_entry"]), by_path.get(st["next_entry"])}
+    keep = sorted((r for r in keep if r in installed), key=version_key)
+    kept_packages = set()
+    for release in keep:
+        kept_packages.update(release_packages(release, packages, source_name))
+    purge = set()
+    for release in installed:
+        if release not in keep:
+            purge.update(release_packages(release, packages, source_name))
+    purge -= kept_packages
+    metas = meta_packages(packages, source_name)
+    # Without the metapackages nothing depends on the kept kernels and on what
+    # the metapackages pulled in next to them (linux-firmware, intel-microcode
+    # and amd64-microcode on Ubuntu), and apt autoremove would take them.
+    pulled_in = set(relations) - set(metas) - purge
+    return {
+        "keep": keep,
+        "meta": metas,
+        "purge": sorted(purge),
+        "mark_manual": sorted((kept_packages | pulled_in) & auto),
+    }
+
+
+def auto_installed(names):
+    return set(run("apt-mark", "showauto", *names).split()) if names else set()
+
+
 def grubenv():
     if not GRUBENV.exists():
         return {}
@@ -116,7 +227,7 @@ def state(source_name):
     entries = parse_grub_cfg(GRUB_CFG.read_text()) if GRUB_CFG.exists() else {}
     custom = custom_releases(source_name)
     env = grubenv()
-    return {
+    st = {
         "running": os.uname().release,
         "secure_boot": secure_boot(),
         "grub_cfg": GRUB_CFG.exists(),
@@ -126,6 +237,11 @@ def state(source_name):
         "custom": custom,
         "distro": newest([r for r in entries if r not in custom]),
     }
+    packages = installed_packages()
+    relations = meta_relations(meta_packages(packages, source_name))
+    auto = auto_installed(sorted({p for p, _ in packages} | set(relations)))
+    st["distro_cleanup"] = distro_cleanup(st, packages, source_name, auto, relations)
+    return st
 
 
 def plan_boot(st, release, permanent):

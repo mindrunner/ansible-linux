@@ -22,6 +22,20 @@ argument_specs:
         type: bool
         default: false
         description: Also install the linux-headers package of a new release, for out-of-tree modules.
+      sys_kernel_distro_cleanup_enabled:
+        type: bool
+        default: false
+        description:
+          - Purge the distribution kernel metapackages, such as C(linux-generic), C(linux-image-generic-hwe-26.04) or
+            C(linux-image-amd64), so upgrades stop installing new distribution kernels.
+          - Also purges every installed distribution kernel with its modules and headers, except the running one, the
+            newest one and the ones the saved and the pending GRUB entry boot. These stay as the fallback of a failed
+            trial boot.
+          - The kept distribution kernels and the packages the metapackages depend on or recommend, such as
+            C(linux-firmware) and the microcode packages, are marked as manually installed, so apt autoremove keeps them.
+          - The kept distribution kernels get no updates any more.
+          - Has no effect while O(sys_kernel_default) is C(distro). Going back to the distribution kernel after a cleanup
+            needs its metapackage installed again, for example with the role sys_packages.
       sys_kernel_download_url:
         type: str
         default: ""
