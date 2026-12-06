@@ -1,6 +1,7 @@
 ---
 sys_ufw_ports: []
 sys_ufw_source_rules: []
+sys_ufw_interface_rules: []
 sys_ufw_trusted_interfaces: []
 sys_ufw_trusted_sources: []
 sys_ufw_blocked_sources: []

@@ -26,6 +26,11 @@ argument_specs:
             type: str
             default: any
             description: Address or network in CIDR notation, IPv4 or IPv6.
+          interface:
+            type: str
+            description:
+              - Interface the traffic has to come in on, such as V(tsexample). Leave it out for any interface.
+              - Unlike O(sys_ufw_docker_trusted_interfaces) it opens only the listed port on that interface.
           host_port:
             type: str
             description: Published host port if it differs from the container port. This role does not use it.
