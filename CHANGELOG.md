@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1 (2026-12-06)
+
+- `ops_alloy`: the role also writes `/etc/tmpfiles.d/alloy-textfile.conf`, so systemd-tmpfiles makes `ops_alloy_textfile_dir` at every boot with owner and group `alloy` and mode 2775. Before, the role made the directory only at rollout time. A directory on a tmpfs such as `/tmp/textcollector` was gone after a reboot, and a writer either failed or made it as root with mode 755 until the next run. With an empty `ops_alloy_textfile_dir` the file is removed.
+
 ## 0.11.0 (2026-12-06)
 
 - `sys_ufw`: `sys_ufw_interface_rules` opens single ports on single interfaces (`ufw allow in on <interface> to any port <port>`), with an optional `source` and `state: absent`. Unlike `sys_ufw_trusted_interfaces`, the rest of the traffic on that interface stays denied.
