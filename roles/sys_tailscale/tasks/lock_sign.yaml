@@ -89,7 +89,9 @@
 
 # A loop inside one task cannot stop at the first success, because the
 # registered result is only set after the last item. Each included run sees
-# the facts the runs before it set.
+# the facts the runs before it set. An include signs, waits until the node
+# reports its key as signed, and records the reason for any failure on the
+# way, so the next signing node is tried.
 - name: Sign the node key on the first signing node that signs it
   ansible.builtin.include_tasks: lock_sign_try.yaml
   loop: "{{ _sys_tailscale_lock_signers }}"
@@ -112,28 +114,3 @@
     - _sys_tailscale_lock_node_key | length > 0
     - _sys_tailscale_lock_signers | length > 0
     - _sys_tailscale_lock_signed_by | length == 0
-
-# A timeout ends in the rescue, so the error says what went wrong instead of
-# showing the last status output.
-- name: Wait for the signature on the node
-  when:
-    - not ansible_check_mode
-    - _sys_tailscale_lock_signed_by | length > 0
-  block:
-    - name: Wait until the node reports its key as signed
-      ansible.builtin.command:
-        cmd: tailscale lock status --json=1
-      register: _sys_tailscale_lock_after
-      changed_when: false
-      until: >-
-        _sys_tailscale_lock_after.rc == 0
-        and ((_sys_tailscale_lock_after.stdout | from_json).NodeKeySigned | default(false, true))
-      retries: 12
-      delay: 5
-  rescue:
-    - name: Fail when the signature does not arrive on the node
-      ansible.builtin.fail:
-        msg: >-
-          {{ _sys_tailscale_lock_signed_by }} signed {{ _sys_tailscale_lock_node_key }},
-          but {{ inventory_hostname }} still does not report its node key as
-          signed after one minute.

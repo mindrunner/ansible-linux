@@ -5,7 +5,7 @@ Installs Tailscale and logs the node in to your tailnet. The role wraps the `mac
 - A node that is logged in does not run `tailscale up` again. The wrapped role runs it whenever tags, arguments or the key change, and a tag change there can log the node out. Set `sys_tailscale_up_on_change_enabled` if you want that behaviour back.
 - The package upgrade survives a connection that runs over the tailnet. With `sys_tailscale_upgrade_enabled` the role upgrades the package in the background, reconnects and then waits for the result.
 - A tailscaled drop-in can switch off port and socket forwarding for Tailscale SSH.
-- When the tailnet uses Tailnet Lock, the first reachable signing node in `sys_tailscale_lock_signers` signs the node key, and a node that stays locked out fails the run.
+- When the tailnet uses Tailnet Lock, the first signing node in `sys_tailscale_lock_signers` that can sign signs the node key, and a node that stays locked out fails the run.
 - `sys_tailscale_instances` runs more tailscaled instances on the host, each logged in to a tailnet of its own.
 
 ## Requirements
@@ -36,7 +36,7 @@ With Tailnet Lock on, a new node cannot reach the tailnet until a trusted signin
 
 If the lock is on and the node key is not signed:
 
-- With `sys_tailscale_lock_signers` set, the role runs `tailscale lock sign <node key>` on the signing nodes in list order. It skips a signing node that is unreachable or where the command fails, and prints why. After the first one that signs, it waits up to a minute until the host reports its key as signed. If none of them signs, the run fails and names each signing node with its reason. Check mode lists the signing nodes it would try.
+- With `sys_tailscale_lock_signers` set, the role runs `tailscale lock sign <node key>` on the signing nodes in list order. After a signing node signs, it waits up to a minute until the host reports its key as signed, and stops there. Any failure on a signing node moves on to the next one and prints why: an unreachable node, a failed become (such as a wrong sudo password), a command that fails or runs longer than a minute, or a signature that does not reach the host. If none of them signs, the run fails and names each signing node with its reason. Check mode lists the signing nodes it would try.
 - Without it, the run fails and the message gives the `tailscale lock sign` command to run by hand on a signing node. Check mode only reports it.
 
 A new node key needs a new signature. `tailscale up --force-reauth` or a wiped `/var/lib/tailscale` gives the node a new key, and the next run of the role signs it.
