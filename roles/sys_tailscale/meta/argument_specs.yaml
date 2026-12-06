@@ -54,8 +54,9 @@ argument_specs:
         description:
           - Inventory hostnames of Tailnet Lock signing nodes, or V(localhost) when the controller is one.
           - If Tailnet Lock is on and the node key of the host is not signed yet, the role runs C(tailscale lock sign) on the signing nodes in list order.
-          - It skips a signing node that is unreachable or where the command fails, and stops at the first one that signs.
-          - It then waits until the host reports its key as signed.
+          - After a signing node signs, it waits up to a minute until the host reports its key as signed, and stops there.
+          - Any failure on a signing node moves on to the next one.
+          - That covers an unreachable node, a failed become, a failed or timed-out command, and a signature that does not reach the host.
           - If no signing node signs, the run fails and names each signing node with its reason.
           - C(tailscale lock sign) runs with C(become) on the signing node, so become has to work there.
           - Each signing node must already be a trusted signing node of the tailnet.
