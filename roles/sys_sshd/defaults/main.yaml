@@ -18,3 +18,4 @@ sys_sshd_login_grace_time: 30
 sys_sshd_max_startups: "10:30:60"
 sys_sshd_permit_user_environment: false
 sys_sshd_allow_users: []
+sys_sshd_dropin_cleanup_enabled: true

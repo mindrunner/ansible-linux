@@ -98,3 +98,10 @@ argument_specs:
           - Accounts that may log in, C(AllowUsers).
           - Empty leaves C(AllowUsers) out, so every account may log in.
         elements: str
+      sys_sshd_dropin_cleanup_enabled:
+        type: bool
+        default: true
+        description:
+          - If V(true), the role removes every file in C(/etc/ssh/sshd_config.d), such as C(50-cloud-init.conf) of cloud-init or a drop-in of a provider image.
+          - The role writes no file there, and its C(sshd_config) has no C(Include), so these files have no effect.
+          - If V(false), the files stay.

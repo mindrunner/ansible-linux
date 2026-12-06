@@ -6,4 +6,5 @@ sys_users_admin_group: "{{ 'wheel' if ansible_facts['os_family'] == 'Archlinux' 
 sys_users_admin_nopasswd_enabled: false
 sys_users_sudoers_file: /etc/sudoers.d/90-admin-nopasswd
 sys_users_root_password_hash: ""
+sys_users_root_ssh_keys: null
 sys_users_htoprc_src: ""
