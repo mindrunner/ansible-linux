@@ -73,17 +73,31 @@ The roles came from [mindrunner.solana](https://github.com/mindrunner/ansible-so
 
 ## Install
 
-Add the collection to your `requirements.yaml` and pin a tag:
+The collection is on Ansible Galaxy:
+
+```sh
+ansible-galaxy collection install mindrunner.linux
+```
+
+To pin a version, add it to your `requirements.yaml`:
+
+```yaml
+collections:
+  - name: mindrunner.linux
+    version: 0.3.0
+```
+
+```sh
+ansible-galaxy collection install -r requirements.yaml
+```
+
+You can also install it from git and pin a tag:
 
 ```yaml
 collections:
   - name: git+https://github.com/mindrunner/ansible-linux.git
     type: git
     version: v0.5.0
-```
-
-```sh
-ansible-galaxy collection install -r requirements.yaml
 ```
 
 The collection needs ansible-core 2.19 or newer.
