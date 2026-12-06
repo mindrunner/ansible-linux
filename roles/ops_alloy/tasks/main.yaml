@@ -109,6 +109,27 @@
     mode: "2775"
   when: ops_alloy_textfile_dir | length > 0
 
+# A directory on a tmpfs such as /tmp is gone after a reboot, and a writer
+# that runs before the next Ansible run fails or creates it as root with the
+# wrong mode. systemd-tmpfiles creates it at every boot with the same owner
+# and mode, and fixes both on an existing directory.
+- name: Recreate the textfile collector directory at boot
+  ansible.builtin.copy:
+    dest: /etc/tmpfiles.d/alloy-textfile.conf
+    content: |
+      # Managed by Ansible (role ops_alloy)
+      d {{ ops_alloy_textfile_dir }} 2775 {{ _ops_alloy_names.user }} {{ _ops_alloy_names.group }} -
+    owner: root
+    group: root
+    mode: "0644"
+  when: ops_alloy_textfile_dir | length > 0
+
+- name: Remove the tmpfiles.d entry when there is no textfile directory
+  ansible.builtin.file:
+    path: /etc/tmpfiles.d/alloy-textfile.conf
+    state: absent
+  when: ops_alloy_textfile_dir | length == 0
+
 - name: Write the environment of the service
   ansible.builtin.template:
     src: alloy.env.j2
