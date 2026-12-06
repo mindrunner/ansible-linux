@@ -100,3 +100,8 @@
 # with a reconnect, so that it cannot cut off a later task of the play.
 - name: Restart tailscaled now if the drop-in changed
   ansible.builtin.meta: flush_handlers
+
+# Tailnet Lock signing above covers the main instance only.
+- name: Set up the extra tailscaled instances
+  ansible.builtin.include_tasks: instances.yaml
+  when: sys_tailscale_instances | length > 0

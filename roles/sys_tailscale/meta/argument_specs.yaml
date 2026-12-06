@@ -61,3 +61,80 @@ argument_specs:
           - Each signing node must already be a trusted signing node of the tailnet.
           - V([]) means no signing node. The role still reads the lock state on every run.
           - Without a signing node the role fails when Tailnet Lock is on and the node key is not signed. In check mode it only reports that.
+      sys_tailscale_instances:
+        type: list
+        elements: dict
+        default: []
+        description:
+          - Extra tailscaled instances, each logged in to a tailnet of its own.
+          - Each entry runs as C(tailscaled@<name>) from the template unit C(/etc/systemd/system/tailscaled@.service).
+          - Its state is in C(/var/lib/tailscale<name>) and its socket at C(/run/tailscale<name>/tailscaled.sock).
+          - Its settings (C(TUN), C(PORT), C(FLAGS)) are in C(/etc/tailscale.d/tailscale<name>.env).
+          - Use the socket with the CLI, as in C(tailscale --socket=/run/tailscale<name>/tailscaled.sock status).
+          - An instance never manages netfilter. The role logs it in with C(--netfilter-mode=off) and switches netfilter off again on every run if it is on.
+          - With an instance present, the role switches netfilter off for the main instance as well.
+          - The reason is that every tailscaled deletes all Tailscale iptables rules when it starts or stops.
+          - ufw then filters the main interface too, so it needs a rule for it.
+          - An example is C(tailscale0) in C(sys_ufw_trusted_interfaces) of C(mindrunner.linux.sys_ufw).
+          - An instance that is logged in never runs C(tailscale up) again.
+          - Later changes to O(sys_tailscale_instances[].args), O(sys_tailscale_instances[].tags) or O(sys_tailscale_instances[].authkey) are not applied to it.
+          - Tailnet Lock signing (O(sys_tailscale_lock_signers)) covers the main instance only.
+          - V([]) leaves the host as it is. An entry you take off the list stays on the host.
+          - To remove an instance, set its O(sys_tailscale_instances[].state) to V(absent).
+        options:
+          name:
+            type: str
+            required: true
+            description:
+              - Name of the instance, lowercase letters, digits and dashes. It is the systemd instance name and part of the paths.
+          port:
+            type: int
+            required: true
+            description:
+              - UDP port tailscaled listens on. It must differ from the port of the main tailscaled (V(41641)) and from the other instances.
+          tun:
+            type: str
+            description:
+              - Name of the network interface, at most 15 characters.
+              - The default is V(ts) followed by O(sys_tailscale_instances[].name), such as V(tsexample) for V(example).
+          authkey:
+            type: str
+            no_log: true
+            description:
+              - Auth key or OAuth client secret of the tailnet of this instance.
+              - Needed until the instance is logged in.
+          tags:
+            type: list
+            elements: str
+            default: []
+            description:
+              - Tags the instance advertises at login, without the C(tag:) prefix.
+              - Needed when O(sys_tailscale_instances[].authkey) is an OAuth client secret.
+          oauth_ephemeral:
+            type: bool
+            default: true
+            description: Whether an instance that logs in with an OAuth client secret is ephemeral.
+          oauth_preauthorized:
+            type: bool
+            default: false
+            description: Whether an instance that logs in with an OAuth client secret is authorized without approval.
+          args:
+            type: str
+            default: ""
+            description: Extra arguments for C(tailscale up), such as V(--accept-dns=false --accept-routes=false).
+          daemon_args:
+            type: str
+            default: ""
+            description: Extra arguments for tailscaled, written to C(FLAGS) in the settings file.
+          up_timeout:
+            type: int
+            default: 120
+            description: Seconds C(tailscale up) waits for the login.
+          state:
+            type: str
+            default: present
+            choices:
+              - present
+              - absent
+            description:
+              - V(absent) logs the instance out, stops and disables it and removes its settings and state.

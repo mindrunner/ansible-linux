@@ -1,0 +1,66 @@
+---
+# "tailscale up" of one extra instance that is not logged in yet. The key
+# goes to tailscale through a file on tmpfs, so it is never on a command
+# line. An OAuth client secret gets the same attributes the main instance
+# gives it (artis3n.tailscale.machine), which tailscale reads from the file
+# as well.
+- name: Fail when there is no key to log in the instance {{ _sys_tailscale_instance.name }}
+  ansible.builtin.fail:
+    msg: >-
+      tailscaled@{{ _sys_tailscale_instance.name }} is not logged in, and its
+      entry in sys_tailscale_instances has no authkey.
+  when: _sys_tailscale_instance.authkey | default('', true) | length == 0
+
+- name: Fail when an OAuth client secret comes without tags
+  ansible.builtin.fail:
+    msg: >-
+      The authkey of tailscaled@{{ _sys_tailscale_instance.name }} is an OAuth
+      client secret, which needs at least one entry in tags.
+  when:
+    - _sys_tailscale_instance.authkey is ansible.builtin.match('tskey-client-')
+    - _sys_tailscale_instance.tags | default([]) | length == 0
+
+- name: Log in with a key file the instance {{ _sys_tailscale_instance.name }}
+  vars:
+    _sys_tailscale_instance_tags: "{{ _sys_tailscale_instance.tags | default([]) }}"
+    _sys_tailscale_instance_key: >-
+      {{ _sys_tailscale_instance.authkey ~ (
+         '?ephemeral=' ~ (_sys_tailscale_instance.oauth_ephemeral | default(true) | bool)
+         ~ '&preauthorized=' ~ (_sys_tailscale_instance.oauth_preauthorized | default(false) | bool)
+         if _sys_tailscale_instance.authkey is ansible.builtin.match('tskey-client-') else '') }}
+  block:
+    - name: Create a key file on tmpfs
+      ansible.builtin.tempfile:
+        path: /run
+        prefix: sys-tailscale-
+        state: file
+      register: _sys_tailscale_instance_keyfile
+
+    - name: Write the key into the key file
+      ansible.builtin.copy:
+        dest: "{{ _sys_tailscale_instance_keyfile.path }}"
+        content: "{{ _sys_tailscale_instance_key }}"
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+
+    # --netfilter-mode=off comes after the arguments of the entry, because the
+    # last one of a flag wins. See the netfilter task in instance.yaml.
+    - name: Run tailscale up for tailscaled@{{ _sys_tailscale_instance.name }}
+      ansible.builtin.command:
+        cmd: >-
+          tailscale --socket={{ _sys_tailscale_instance_socket | quote }} up
+          --auth-key=file:{{ _sys_tailscale_instance_keyfile.path | quote }}
+          --timeout={{ _sys_tailscale_instance.up_timeout | default(120) | int }}s
+          {{ ('--advertise-tags=' ~ (_sys_tailscale_instance_tags | map('regex_replace', '^(tag:)?', 'tag:') | join(','))) | quote
+             if _sys_tailscale_instance_tags | length > 0 else '' }}
+          {{ _sys_tailscale_instance.args | default('') }}
+          --netfilter-mode=off
+      changed_when: true
+  always:
+    - name: Remove the key file
+      ansible.builtin.file:
+        path: "{{ _sys_tailscale_instance_keyfile.path }}"
+        state: absent
+      when: _sys_tailscale_instance_keyfile.path is defined

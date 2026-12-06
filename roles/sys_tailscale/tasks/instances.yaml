@@ -1,0 +1,86 @@
+---
+# Each entry of sys_tailscale_instances runs its own tailscaled, logged in to
+# another tailnet. The instances share the host with the main tailscaled, so
+# names, interfaces and ports must not collide with it or with each other.
+- name: Resolve the extra tailscaled instances
+  ansible.builtin.set_fact:
+    _sys_tailscale_instances_present: >-
+      {{ sys_tailscale_instances | rejectattr('state', 'defined') | list
+         + sys_tailscale_instances | selectattr('state', 'defined') | selectattr('state', '==', 'present') | list }}
+    _sys_tailscale_instances_restart: []
+  no_log: true
+
+# tailscalemaka11ad would be 17 characters, and the kernel takes at most 15
+# for an interface name, so the default is ts<name>.
+- name: Check the extra tailscaled instances
+  ansible.builtin.assert:
+    that:
+      - _sys_tailscale_instance_names | length == _sys_tailscale_instance_names | unique | length
+      - _sys_tailscale_instance_names | reject('match', '^[a-z0-9][a-z0-9-]*$') | list | length == 0
+      - _sys_tailscale_instance_tuns | length == _sys_tailscale_instance_tuns | unique | length
+      - _sys_tailscale_instance_tuns | reject('match', '^[A-Za-z0-9][A-Za-z0-9_.-]{0,14}$') | list | length == 0
+      - "'tailscale0' not in _sys_tailscale_instance_tuns"
+      - _sys_tailscale_instance_ports | length == _sys_tailscale_instance_ports | unique | length
+      - _sys_tailscale_instance_ports | select('lt', 1) | list | length == 0
+      - _sys_tailscale_instance_ports | select('gt', 65535) | list | length == 0
+      - 41641 not in _sys_tailscale_instance_ports
+    fail_msg: >-
+      sys_tailscale_instances needs a unique name of lowercase letters, digits
+      and dashes per entry, a unique port other than 41641 (the port of the
+      main tailscaled) and a unique interface of at most 15 characters other
+      than tailscale0. Names: {{ _sys_tailscale_instance_names }}, ports:
+      {{ _sys_tailscale_instance_ports }}, interfaces: {{ _sys_tailscale_instance_tuns }}.
+    quiet: true
+  vars:
+    _sys_tailscale_instance_names: "{{ sys_tailscale_instances | map(attribute='name') | map('string') | list }}"
+    _sys_tailscale_instance_ports: "{{ sys_tailscale_instances | map(attribute='port') | map('int') | list }}"
+    _sys_tailscale_instance_tuns: >-
+      {% set tuns = [] %}{% for i in sys_tailscale_instances %}{% set _ = tuns.append(i.tun | default('ts' ~ i.name, true)) %}{% endfor %}{{ tuns }}
+
+# Every tailscaled deletes all Tailscale iptables rules when it starts and
+# when it stops (router.CleanUp at daemon start, tailscaled --cleanup in
+# ExecStopPost), whichever instance made them. The rules of the main instance
+# would disappear each time an extra instance starts, so with extra instances
+# the main instance runs without netfilter too, and ufw filters its interface.
+- name: Read the netfilter mode of the main tailscaled
+  ansible.builtin.command:
+    cmd: tailscale debug prefs
+  register: _sys_tailscale_main_prefs
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: _sys_tailscale_instances_present | length > 0
+
+# NetfilterMode 0 is off.
+- name: Switch off netfilter for the main tailscaled
+  ansible.builtin.command:
+    cmd: tailscale set --netfilter-mode=off
+  changed_when: true
+  when:
+    - _sys_tailscale_instances_present | length > 0
+    - _sys_tailscale_main_prefs.rc == 0
+    - (_sys_tailscale_main_prefs.stdout | from_json).NetfilterMode | default(0) != 0
+
+- name: Write the template unit of the extra tailscaled instances
+  ansible.builtin.template:
+    src: tailscaled@.service.j2
+    dest: /etc/systemd/system/tailscaled@.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: _sys_tailscale_instance_unit
+  when: _sys_tailscale_instances_present | length > 0
+  notify: Restart the extra tailscaled instances
+
+- name: Set up or remove each extra tailscaled instance
+  ansible.builtin.include_tasks: instance.yaml
+  loop: "{{ sys_tailscale_instances }}"
+  loop_control:
+    loop_var: _sys_tailscale_instance
+    label: "{{ _sys_tailscale_instance.name }}"
+  vars:
+    _sys_tailscale_instance_tun: "{{ _sys_tailscale_instance.tun | default('ts' ~ _sys_tailscale_instance.name, true) }}"
+    _sys_tailscale_instance_socket: "/run/tailscale{{ _sys_tailscale_instance.name }}/tailscaled.sock"
+
+- name: Restart the extra tailscaled instances whose settings changed
+  ansible.builtin.meta: flush_handlers

@@ -6,6 +6,7 @@ Installs Tailscale and logs the node in to your tailnet. The role wraps the `mac
 - The package upgrade survives a connection that runs over the tailnet. With `sys_tailscale_upgrade_enabled` the role upgrades the package in the background, reconnects and then waits for the result.
 - A tailscaled drop-in can switch off port and socket forwarding for Tailscale SSH.
 - When the tailnet uses Tailnet Lock, the first reachable signing node in `sys_tailscale_lock_signers` signs the node key, and a node that stays locked out fails the run.
+- `sys_tailscale_instances` runs more tailscaled instances on the host, each logged in to a tailnet of its own.
 
 ## Requirements
 
@@ -21,6 +22,7 @@ On Ubuntu the package comes from the Tailscale apt repository that the wrapped r
 - `sys_tailscale_upgrade_enabled`: upgrade the package on every run. The default is off.
 - `sys_tailscale_ssh_forwarding_enabled`: set it to `false` to switch off SSH forwarding.
 - `sys_tailscale_lock_signers`: the inventory hostnames of Tailnet Lock signing nodes, tried in order. Without them (the default `[]`) the role signs nothing.
+- `sys_tailscale_instances`: extra tailscaled instances, see below. The default `[]` adds none.
 
 The role passes these values to the wrapped role. You can still set that role's other variables, such as `tailscale_up_timeout`, under their own names.
 
@@ -45,6 +47,20 @@ Before you set the list:
 - The signing nodes are in the inventory and become works on them, because signing needs root there. Use `localhost` when the controller is a signing node.
 - Until its key is signed, a new host is locked out of the tailnet. The first connection to it has to go over another path, such as its public address.
 
+## Extra instances
+
+Each entry of `sys_tailscale_instances` runs `tailscaled@<name>` from the template unit `/etc/systemd/system/tailscaled@.service`. It has its own state in `/var/lib/tailscale<name>`, its own socket `/run/tailscale<name>/tailscaled.sock`, its own UDP port and its own interface, `ts<name>` unless you set `tun`. Linux allows 15 characters for an interface name, and the role checks that. Talk to an instance with `tailscale --socket=/run/tailscale<name>/tailscaled.sock`.
+
+An instance that is not logged in runs `tailscale up` with its `authkey` (an auth key, or an OAuth client secret together with `tags`), its `args` and `--netfilter-mode=off`. The key reaches tailscale through a file on `/run` that the role deletes afterwards, so it never shows on a command line. Once the instance is logged in, the role does not run `tailscale up` again. Tailnet Lock signing is for the main instance only.
+
+Things to know before you add an instance:
+
+- Every tailscaled deletes all Tailscale iptables rules when it starts and when it stops, also the rules of the other instances (tested with Tailscale 1.106.4 on Ubuntu 24.04). So the role switches netfilter off for the main instance too, and for each extra instance on every run. Without these rules nothing accepts traffic on a Tailscale interface before ufw sees it, so give ufw a rule for each interface: the main one usually in `sys_ufw_trusted_interfaces`, an extra one as single ports with `sys_ufw_interface_rules` of `mindrunner.linux.sys_ufw` and `interface` in `sys_ufw_docker_allow` of `mindrunner.linux.sys_ufw_docker`. A main instance that is an exit node or a subnet router also loses the forwarding and masquerading rules tailscaled used to add.
+- All instances put their routes into the same routing table (52). An address that is a node in two of the tailnets is reached through only one of them.
+- Pass `--accept-dns=false` in `args` unless the instance should change the resolver of the host, which the main instance usually owns.
+
+To remove an instance, set its `state` to `absent`. The role logs it out, stops and disables the unit and deletes its settings and state.
+
 ## Example
 
 ```yaml
@@ -58,4 +74,9 @@ Before you set the list:
         sys_tailscale_tags:
           - server
         sys_tailscale_args: --ssh
+        sys_tailscale_instances:
+          - name: example
+            port: 41642
+            authkey: "{{ vault_example_tailnet_authkey }}"
+            args: --accept-dns=false --accept-routes=false
 ```
