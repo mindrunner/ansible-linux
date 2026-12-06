@@ -9,10 +9,21 @@
   failed_when: _sys_tailscale_lock_status.rc != 0 and not ansible_check_mode
   check_mode: false
 
+# An empty name would fail the delegated sign task with an error that does
+# not name the variable.
+- name: Fail on an empty entry in the signing node list
+  ansible.builtin.fail:
+    msg: sys_tailscale_lock_signers has an empty entry.
+  when: "'' in sys_tailscale_lock_signers"
+
 # NodeKeySigned is missing from the output while Tailnet Lock is off.
+# The result facts are reset, because a fact from an earlier run of the role
+# in the same play would otherwise count as a signature for this one.
 - name: Resolve the Tailnet Lock state
   ansible.builtin.set_fact:
-    _sys_tailscale_lock_signer: "{{ sys_tailscale_lock_signer }}"
+    _sys_tailscale_lock_signers: "{{ sys_tailscale_lock_signers }}"
+    _sys_tailscale_lock_signed_by: ""
+    _sys_tailscale_lock_sign_errors: []
     _sys_tailscale_lock_node_key: "{{ _sys_tailscale_lock.NodeKey | default('', true) }}"
     _sys_tailscale_lock_sign_needed: >-
       {{ (_sys_tailscale_lock.Enabled | default(false, true))
@@ -47,12 +58,12 @@
   when:
     - _sys_tailscale_lock_sign_needed
     - _sys_tailscale_lock_node_key | length > 0
-    - _sys_tailscale_lock_signer | length == 0
+    - _sys_tailscale_lock_signers | length == 0
   vars:
     _sys_tailscale_lock_message: >-
       Tailnet Lock is on and the node key of {{ inventory_hostname }} is not
       signed, so the node is locked out of the tailnet. Set
-      sys_tailscale_lock_signer, or run
+      sys_tailscale_lock_signers, or run
       "tailscale lock sign {{ _sys_tailscale_lock_node_key }}" on a signing node.
   block:
     - name: Fail when the node is locked out and no signing node is set
@@ -65,51 +76,49 @@
         msg: "{{ _sys_tailscale_lock_message }}"
       when: ansible_check_mode
 
-- name: Report the signature check mode would make
+- name: Report the signing nodes check mode would try
   ansible.builtin.debug:
-    msg: "Would sign {{ _sys_tailscale_lock_node_key }} on {{ _sys_tailscale_lock_signer }}."
+    msg: >-
+      Would sign {{ _sys_tailscale_lock_node_key }} on the first of these
+      signing nodes that signs it: {{ _sys_tailscale_lock_signers | join(', ') }}.
   when:
     - ansible_check_mode
     - _sys_tailscale_lock_sign_needed
     - _sys_tailscale_lock_node_key | length > 0
-    - _sys_tailscale_lock_signer | length > 0
+    - _sys_tailscale_lock_signers | length > 0
 
-# Signing writes to tailscaled's LocalAPI, which only root may do.
-# An unreachable signer would otherwise only show as an unreachable host.
-# Ansible resolves delegate_to before when, and an empty name fails the task
-# even when it is skipped, so without a signer it points at the host itself.
-- name: Sign the node key on the signing node
-  ansible.builtin.command:
-    argv:
-      - tailscale
-      - lock
-      - sign
-      - "{{ _sys_tailscale_lock_node_key }}"
-  delegate_to: "{{ _sys_tailscale_lock_signer | default(inventory_hostname, true) }}"
-  become: true
-  ignore_unreachable: true
-  register: _sys_tailscale_lock_sign
-  changed_when: true
+# A loop inside one task cannot stop at the first success, because the
+# registered result is only set after the last item. Each included run sees
+# the facts the runs before it set.
+- name: Sign the node key on the first signing node that signs it
+  ansible.builtin.include_tasks: lock_sign_try.yaml
+  loop: "{{ _sys_tailscale_lock_signers }}"
+  loop_control:
+    loop_var: _sys_tailscale_lock_signer
   when:
     - not ansible_check_mode
     - _sys_tailscale_lock_sign_needed
-    - _sys_tailscale_lock_signer | length > 0
+    - _sys_tailscale_lock_node_key | length > 0
 
-- name: Fail when the signing node is unreachable
+- name: Fail when no signing node signed the node key
   ansible.builtin.fail:
     msg: >-
-      The signing node {{ _sys_tailscale_lock_signer }} is unreachable, so the
-      node key of {{ inventory_hostname }} was not signed.
-      {{ _sys_tailscale_lock_sign.msg | default('') }}
-  when: _sys_tailscale_lock_sign.unreachable | default(false)
+      No signing node signed the node key of {{ inventory_hostname }}
+      ({{ _sys_tailscale_lock_node_key }}).
+      {{ _sys_tailscale_lock_sign_errors | join(' ') }}
+  when:
+    - not ansible_check_mode
+    - _sys_tailscale_lock_sign_needed
+    - _sys_tailscale_lock_node_key | length > 0
+    - _sys_tailscale_lock_signers | length > 0
+    - _sys_tailscale_lock_signed_by | length == 0
 
 # A timeout ends in the rescue, so the error says what went wrong instead of
 # showing the last status output.
 - name: Wait for the signature on the node
   when:
     - not ansible_check_mode
-    - _sys_tailscale_lock_sign_needed
-    - _sys_tailscale_lock_signer | length > 0
+    - _sys_tailscale_lock_signed_by | length > 0
   block:
     - name: Wait until the node reports its key as signed
       ansible.builtin.command:
@@ -125,6 +134,6 @@
     - name: Fail when the signature does not arrive on the node
       ansible.builtin.fail:
         msg: >-
-          {{ _sys_tailscale_lock_signer }} signed {{ _sys_tailscale_lock_node_key }},
+          {{ _sys_tailscale_lock_signed_by }} signed {{ _sys_tailscale_lock_node_key }},
           but {{ inventory_hostname }} still does not report its node key as
           signed after one minute.

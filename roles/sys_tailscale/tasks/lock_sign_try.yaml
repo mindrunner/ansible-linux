@@ -1,0 +1,48 @@
+---
+# One signing node of sys_tailscale_lock_signers, included once per entry.
+# A node that has already been signed by an earlier entry skips the rest.
+- name: Try to sign the node key on {{ _sys_tailscale_lock_signer }}
+  when: _sys_tailscale_lock_signed_by | length == 0
+  block:
+    # Signing writes to tailscaled's LocalAPI, which only root may do.
+    # Without ignore_unreachable an unreachable signing node would end the
+    # play for the host instead of moving on to the next one.
+    - name: Sign the node key on {{ _sys_tailscale_lock_signer }}
+      ansible.builtin.command:
+        argv:
+          - tailscale
+          - lock
+          - sign
+          - "{{ _sys_tailscale_lock_node_key }}"
+      delegate_to: "{{ _sys_tailscale_lock_signer }}"
+      become: true
+      ignore_unreachable: true
+      register: _sys_tailscale_lock_sign
+      changed_when: _sys_tailscale_lock_sign.rc | default(1) == 0
+      failed_when: false
+
+    - name: Record the signing node that signed
+      ansible.builtin.set_fact:
+        _sys_tailscale_lock_signed_by: "{{ _sys_tailscale_lock_signer }}"
+      when:
+        - not (_sys_tailscale_lock_sign.unreachable | default(false))
+        - _sys_tailscale_lock_sign.rc | default(1) == 0
+
+    - name: Record why the signing node did not sign
+      ansible.builtin.set_fact:
+        _sys_tailscale_lock_sign_errors: >-
+          {{ _sys_tailscale_lock_sign_errors + [_sys_tailscale_lock_sign_error] }}
+      vars:
+        _sys_tailscale_lock_sign_failure: >-
+          {{ 'unreachable' if (_sys_tailscale_lock_sign.unreachable | default(false))
+          else 'tailscale lock sign failed with rc ' ~ (_sys_tailscale_lock_sign.rc | default('?')) }}
+        _sys_tailscale_lock_sign_output: >-
+          {{ ((_sys_tailscale_lock_sign.stderr | default('', true)) or (_sys_tailscale_lock_sign.msg | default('', true))) | regex_replace('\s+', ' ') | trim }}
+        _sys_tailscale_lock_sign_error: >-
+          {{ _sys_tailscale_lock_signer }}: {{ _sys_tailscale_lock_sign_failure }}, {{ _sys_tailscale_lock_sign_output }}.
+      when: _sys_tailscale_lock_signed_by | length == 0
+
+    - name: Report why the signing node did not sign
+      ansible.builtin.debug:
+        msg: "{{ _sys_tailscale_lock_sign_errors | last }}"
+      when: _sys_tailscale_lock_signed_by | length == 0
