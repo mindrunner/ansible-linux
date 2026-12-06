@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 (2026-12-06)
 
 - `sys_msmtp`: `sys_msmtp_relay_enabled` runs msmtpd as a relay on 127.0.0.1 (port `sys_msmtp_relay_port`, 25 by default) under a system account `msmtpd`. The accounts and passwords move to `/etc/msmtpd/msmtprc` (msmtpd:msmtpd, 0600), and the relay passes each mail to `msmtp -C` with that file. The host's `/etc/msmtprc` then has one account without authentication that sends to the relay, mode 0644. Users other than root, such as cron in a normal user's crontab, can send mail that way without read access to the password. Before, msmtp run by such a user failed with exit code 78 because it could not read `/etc/msmtprc`. Switching it off again stops and removes the relay. With the default `false` nothing changes.
 
