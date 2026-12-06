@@ -14,4 +14,6 @@ sys_msmtp_aliases: {}
 sys_msmtp_config_owner: root
 sys_msmtp_config_group: root
 sys_msmtp_config_mode: "0600"
+sys_msmtp_relay_enabled: false
+sys_msmtp_relay_port: 25
 sys_msmtp_test_mail_recipients: []

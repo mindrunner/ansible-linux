@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `sys_msmtp`: `sys_msmtp_relay_enabled` runs msmtpd as a relay on 127.0.0.1 (port `sys_msmtp_relay_port`, 25 by default) under a system account `msmtpd`. The accounts and passwords move to `/etc/msmtpd/msmtprc` (msmtpd:msmtpd, 0600), and the relay passes each mail to `msmtp -C` with that file. The host's `/etc/msmtprc` then has one account without authentication that sends to the relay, mode 0644. Users other than root, such as cron in a normal user's crontab, can send mail that way without read access to the password. Before, msmtp run by such a user failed with exit code 78 because it could not read `/etc/msmtprc`. Switching it off again stops and removes the relay. With the default `false` nothing changes.
+
 ## 0.11.2 (2026-12-06)
 
 - `sys_tailscale`: the Tailnet Lock signer fallback now moves on to the next signing node after any failure on one, and fails the run only when all of them failed, with one reason per signing node. Before, it moved on only when a signing node was unreachable or `tailscale lock sign` returned non-zero. A failed become on a signing node, such as "Incorrect sudo password", a module error or a timeout failed the host, and the later signing nodes were never tried. The command has a 60 second timeout now. The wait for the signature is part of each attempt, so a signature that does not reach the host within a minute also moves on to the next signing node instead of failing the run.

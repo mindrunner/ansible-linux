@@ -62,8 +62,31 @@ argument_specs:
         type: str
         default: "0600"
         description: Mode of C(/etc/msmtprc).
+      sys_msmtp_relay_enabled:
+        type: bool
+        default: false
+        description:
+          - >-
+            Runs msmtpd as a relay on 127.0.0.1 under the system account C(msmtpd). The configuration with the accounts and passwords goes to
+            C(/etc/msmtpd/msmtprc), which only root and the relay can read. The relay passes each mail to C(msmtp -C /etc/msmtpd/msmtprc).
+          - >-
+            C(/etc/msmtprc) then has a single account without authentication that sends to the relay, and every user can read it. Local users
+            such as the owners of their crontabs can send mail without access to the password.
+          - Every process that can reach 127.0.0.1 can send mail through the relay, also a container with the host network.
+          - O(sys_msmtp_config_owner), O(sys_msmtp_config_group) and O(sys_msmtp_config_mode) do not apply while the relay is on.
+          - >-
+            On Debian and Ubuntu the AppArmor profile of msmtp, off by default, does not allow C(/etc/msmtpd/msmtprc). Leave it off or allow the
+            file in C(/etc/apparmor.d/local/usr.bin.msmtp).
+          - V(false) stops and removes a relay that the role set up before.
+      sys_msmtp_relay_port:
+        type: int
+        default: 25
+        description: Port of the relay on 127.0.0.1. Below 1024 the unit gets C(CAP_NET_BIND_SERVICE).
       sys_msmtp_test_mail_recipients:
         type: list
         elements: str
         default: []
-        description: Recipients of a test mail that the role sends when C(/etc/msmtprc) or C(/etc/aliases) has changed. Empty sends none.
+        description:
+          - >-
+            Recipients of a test mail that the role sends when C(/etc/msmtprc), C(/etc/msmtpd/msmtprc) or C(/etc/aliases) has changed. Empty sends
+            none.

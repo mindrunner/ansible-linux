@@ -1,0 +1,34 @@
+# Managed by Ansible, do not edit.
+[Unit]
+Description=msmtp relay for local mail on 127.0.0.1:{{ sys_msmtp_relay_port }}
+Documentation=man:msmtpd(1)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=msmtpd
+Group=msmtpd
+# msmtpd pipes each mail to msmtp with the configuration that has the
+# passwords. msmtp reads /etc/msmtprc as well, whose account points back at
+# this relay and has the same from address. With -f alone msmtp would pick
+# that account by its address, so -a names the default account of -C.
+ExecStart=/usr/bin/msmtpd --interface=127.0.0.1 --port={{ sys_msmtp_relay_port }} --log=syslog "--command=/usr/bin/msmtp -C /etc/msmtpd/msmtprc -a default -f %%F --"
+# Home of the msmtpd account, for a logfile such as ~/.msmtp.log.
+StateDirectory=msmtpd
+{% if sys_msmtp_relay_port | int < 1024 %}
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+{% else %}
+CapabilityBoundingSet=
+{% endif %}
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

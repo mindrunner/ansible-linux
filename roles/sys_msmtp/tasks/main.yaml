@@ -11,15 +11,44 @@
     state: present
   when: ansible_facts['os_family'] == 'Archlinux'
 
+# In check mode the unit of a first setup is not there yet, and
+# systemd_service fails when it has to start a unit it cannot find.
+- name: Read the state of the relay unit
+  ansible.builtin.systemd_service:
+    name: msmtpd
+  register: _sys_msmtp_relay_unit
+
+# The relay runs before /etc/msmtprc points at it, so mail keeps going out
+# while the role switches over.
+- name: Set up the relay
+  ansible.builtin.include_tasks: relay.yaml
+  when: sys_msmtp_relay_enabled
+
+# With the relay, /etc/msmtprc has no secrets: one account without
+# authentication that sends to the relay on 127.0.0.1. Every user can read it.
 - name: Write the msmtp configuration
   ansible.builtin.template:
     src: msmtprc.j2
     dest: /etc/msmtprc
-    owner: "{{ sys_msmtp_config_owner }}"
-    group: "{{ sys_msmtp_config_group }}"
-    mode: "{{ sys_msmtp_config_mode }}"
+    owner: "{{ 'root' if sys_msmtp_relay_enabled else sys_msmtp_config_owner }}"
+    group: "{{ 'root' if sys_msmtp_relay_enabled else sys_msmtp_config_group }}"
+    mode: "{{ '0644' if sys_msmtp_relay_enabled else sys_msmtp_config_mode }}"
+  vars:
+    _sys_msmtp_rc_defaults: >-
+      {{ sys_msmtp_defaults | dict2items | rejectattr('key', 'in', ['user', 'password', 'passwordeval']) | items2dict
+         if sys_msmtp_relay_enabled else sys_msmtp_defaults }}
+    _sys_msmtp_rc_accounts: >-
+      {{ [{'account': 'relay', 'host': '127.0.0.1', 'port': sys_msmtp_relay_port, 'auth': false, 'tls': false}
+          | combine(sys_msmtp_accounts | selectattr('account', 'equalto', sys_msmtp_default_account) | first | dict2items
+                    | selectattr('key', 'equalto', 'from') | items2dict)]
+         if sys_msmtp_relay_enabled else sys_msmtp_accounts }}
+    _sys_msmtp_rc_default_account: "{{ 'relay' if sys_msmtp_relay_enabled else sys_msmtp_default_account }}"
   no_log: true
   notify: Send a test mail
+
+- name: Remove the relay
+  ansible.builtin.include_tasks: relay_absent.yaml
+  when: not sys_msmtp_relay_enabled
 
 - name: Write the aliases
   ansible.builtin.template:

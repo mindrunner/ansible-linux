@@ -1,4 +1,15 @@
 ---
+- name: Restart the msmtp relay
+  ansible.builtin.systemd_service:
+    name: msmtpd
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode or _sys_msmtp_relay_unit.status.LoadState != 'not-found'
+
+- name: Reload systemd for msmtp
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
 - name: Send a test mail
   ansible.builtin.command:
     argv: "{{ ['msmtp', '--'] + sys_msmtp_test_mail_recipients }}"

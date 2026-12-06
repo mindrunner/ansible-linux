@@ -1,0 +1,60 @@
+---
+- name: Create the account of the relay
+  ansible.builtin.user:
+    name: msmtpd
+    comment: msmtp relay
+    system: true
+    home: /var/lib/msmtpd
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Make the directory of the relay configuration
+  ansible.builtin.file:
+    path: /etc/msmtpd
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# msmtp -C accepts a file with passwords only if the caller owns it and
+# nobody else can read it.
+- name: Write the relay configuration
+  ansible.builtin.template:
+    src: msmtprc.j2
+    dest: /etc/msmtpd/msmtprc
+    owner: msmtpd
+    group: msmtpd
+    mode: "0600"
+  vars:
+    _sys_msmtp_rc_defaults: "{{ sys_msmtp_defaults }}"
+    _sys_msmtp_rc_accounts: "{{ sys_msmtp_accounts }}"
+    _sys_msmtp_rc_default_account: "{{ sys_msmtp_default_account }}"
+  no_log: true
+  notify: Send a test mail
+
+- name: Write the unit of the relay
+  ansible.builtin.template:
+    src: msmtpd.service.j2
+    dest: /etc/systemd/system/msmtpd.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart the msmtp relay
+
+- name: Enable and start the relay
+  ansible.builtin.systemd_service:
+    name: msmtpd
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode or _sys_msmtp_relay_unit.status.LoadState != 'not-found'
+
+- name: Restart the relay now if its configuration changed
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait until the relay accepts connections
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ sys_msmtp_relay_port }}"
+    timeout: 30
+  when: not ansible_check_mode or _sys_msmtp_relay_unit.status.LoadState != 'not-found'
