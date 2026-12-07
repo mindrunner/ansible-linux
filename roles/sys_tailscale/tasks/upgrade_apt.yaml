@@ -1,8 +1,12 @@
 ---
+# A refresh only reads the repositories. apt reports it as a change whenever
+# the lists are older than the valid time, in check mode too. The upgrade
+# below reports its own change.
 - name: Refresh the apt cache
   ansible.builtin.apt:
     update_cache: true
     cache_valid_time: 600
+  changed_when: false
 
 - name: Read the installed and the candidate version
   ansible.builtin.command:
