@@ -27,6 +27,13 @@ documentation: https://github.com/mindrunner/ansible-linux/tree/main/docs
 homepage: https://github.com/mindrunner/ansible-linux
 issues: https://github.com/mindrunner/ansible-linux/issues
 build_ignore:
+  - "*.tar.gz"
+  - .ansible
+  - .ansible-lint
+  - .claude
   - .github
-  - .venv
+  - .gitignore
+  - .pytest_cache
+  - .venv*
+  - __pycache__
   - tests
