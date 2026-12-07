@@ -55,6 +55,16 @@ A role name starts with a prefix that says what the role manages.
 
 Every variable a role defines starts with the full role name: `sys_ufw_ports`, `ops_alloy_version`. That covers `register` and `set_fact` names too. Internal ones take a leading underscore, as in `_sys_ufw_rules`. ansible-lint enforces the prefix with `var-naming[no-role-prefix]`.
 
+A role reads only its own variables and the shared `host_*` names in [shared-variables.md](shared-variables.md). Three roles are exceptions, because each one exists to work with the roles it reads from:
+
+| Role | Reads | Why |
+|---|---|---|
+| `sys_disk_init` | `sys_disk_discover_drives` | The default of `sys_disk_init_drives` is the drive list `sys_disk_discover` works out in the same play. |
+| `sys_disk_discover` | `sys_disk_init_drives` | A drive list set in the inventory wins, so the role skips the discovery when it is set. |
+| `ops_exposure_scan` | `sys_ufw_ports`, `sys_ufw_docker_allow`, `sys_ufw_ssh_public_enabled`, `sys_ufw_ssh_port` of each target, through `hostvars` | The scanner leaves out the ports a target's firewall allows. These are the settings of `sys_ufw` and `sys_ufw_docker` on the target, so the scan follows them without a second list of ports per target. |
+
+No other role reads a variable of another role. A new exception is added to this table with its reason.
+
 A switch for one feature is named `<role>_<feature>_enabled`. If a role can also uninstall, it has `<role>_state` with the values `present` and `absent`. There is no variable to switch off an entire role, because the playbook decides which roles run.
 
 ## Defaults and argument specs
