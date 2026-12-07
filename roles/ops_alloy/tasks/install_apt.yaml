@@ -7,14 +7,23 @@
     group: root
     mode: "0755"
 
-- name: Download the signing key of the Grafana repository
-  ansible.builtin.get_url:
+# get_url with force sends only a HEAD in check mode and then reports the key
+# as changed on every run. The GET only reads, and copy compares the content
+# with the file on the host.
+- name: Read the signing key of the Grafana repository
+  ansible.builtin.uri:
     url: https://apt.grafana.com/gpg-full.key
+    return_content: true
+  register: _ops_alloy_key
+  check_mode: false
+
+- name: Write the signing key of the Grafana repository
+  ansible.builtin.copy:
+    content: "{{ _ops_alloy_key.content }}"
     dest: /etc/apt/keyrings/grafana.asc
     owner: root
     group: root
     mode: "0644"
-    force: true
 
 - name: Add the Grafana repository
   ansible.builtin.deb822_repository:

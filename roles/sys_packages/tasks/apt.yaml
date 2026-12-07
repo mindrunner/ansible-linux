@@ -34,10 +34,15 @@
     patterns: "*_Packages*"
   register: _sys_packages_lists
 
+# A refresh only reads the repositories. apt reports it as a change whenever
+# the lists are older than the valid time, in check mode too, so a run would
+# never come out clean. The installs and upgrades below report their own
+# changes.
 - name: Update the package lists
   ansible.builtin.apt:
     update_cache: true
     cache_valid_time: "{{ sys_packages_cache_valid_time if _sys_packages_lists.matched > 0 else 0 }}"
+  changed_when: false
 
 - name: Install the packages
   ansible.builtin.apt:

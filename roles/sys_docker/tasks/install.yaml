@@ -10,14 +10,23 @@
         group: root
         mode: "0755"
 
-    - name: Download the signing key of Docker's repository
-      ansible.builtin.get_url:
+    # get_url with force sends only a HEAD in check mode and then reports the
+    # key as changed on every run. The GET only reads, and copy compares the
+    # content with the file on the host.
+    - name: Read the signing key of Docker's repository
+      ansible.builtin.uri:
         url: "https://download.docker.com/linux/{{ ansible_facts['distribution'] | lower }}/gpg"
+        return_content: true
+      register: _sys_docker_key
+      check_mode: false
+
+    - name: Write the signing key of Docker's repository
+      ansible.builtin.copy:
+        content: "{{ _sys_docker_key.content }}"
         dest: /etc/apt/keyrings/docker.asc
         owner: root
         group: root
         mode: "0644"
-        force: true
 
     - name: Add the repository
       ansible.builtin.deb822_repository:

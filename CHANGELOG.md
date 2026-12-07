@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `sys_docker`, `ops_alloy`: the signing key of the repository is read with `uri` and written with `copy`. Before, `get_url` with `force: true` downloaded it, which sends only a HEAD request in check mode and so reported the key as changed on every `--check`. A real run still replaces the key when the vendor changes it, and the first run after the update leaves the key file of an earlier run as it is.
+- `sys_packages`, `sys_tailscale`: refreshing the apt package lists no longer counts as a change. apt reported one whenever the lists were older than `sys_packages_cache_valid_time` or 10 minutes, so a check run never came out without changes. Installs and upgrades still report theirs.
+- `tests/check_roles.py` fails on `get_url` with `force: true` and on an `apt` task that only refreshes the lists without `changed_when: false`.
+
 ## 0.11.2 (2026-12-06)
 
 - `sys_tailscale`: the Tailnet Lock signer fallback now moves on to the next signing node after any failure on one, and fails the run only when all of them failed, with one reason per signing node. Before, it moved on only when a signing node was unreachable or `tailscale lock sign` returned non-zero. A failed become on a signing node, such as "Incorrect sudo password", a module error or a timeout failed the host, and the later signing nodes were never tried. The command has a 60 second timeout now. The wait for the signature is part of each attempt, so a signature that does not reach the host within a minute also moves on to the next signing node instead of failing the run.
