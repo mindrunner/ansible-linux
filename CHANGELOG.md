@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.3 (2026-12-07)
 
 - `sys_docker`, `ops_alloy`: the signing key of the repository is read with `uri` and written with `copy`. Before, `get_url` with `force: true` downloaded it, which sends only a HEAD request in check mode and so reported the key as changed on every `--check`. A real run still replaces the key when the vendor changes it, and the first run after the update leaves the key file of an earlier run as it is.
 - `sys_packages`, `sys_tailscale`: refreshing the apt package lists no longer counts as a change. apt reported one whenever the lists were older than `sys_packages_cache_valid_time` or 10 minutes, so a check run never came out without changes. Installs and upgrades still report theirs.
