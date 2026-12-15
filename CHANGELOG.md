@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0 (2026-12-16)
+
+- The collection needs ansible-core 2.20 or newer. ansible-core 2.19 went end of life on 2026-11-30. `meta/runtime.yml` and the `min_ansible_version` of every role say 2.20, and CI tests ansible-core 2.20 and 2.22.
+- The dependencies in `galaxy.yml` start at the oldest major that its maintainers test with ansible-core 2.20: `community.general` 10.0.0, `community.crypto` 3.0.0, `community.docker` 4.0.0 and `ansible.posix` 2.0.0.
+
 ## 0.11.3 (2026-12-07)
 
 - `sys_docker`, `ops_alloy`: the signing key of the repository is read with `uri` and written with `copy`. Before, `get_url` with `force: true` downloaded it, which sends only a HEAD request in check mode and so reported the key as changed on every `--check`. A real run still replaces the key when the vendor changes it, and the first run after the update leaves the key file of an earlier run as it is.

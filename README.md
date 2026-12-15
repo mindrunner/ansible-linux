@@ -79,14 +79,14 @@ Add the collection to your `requirements.yaml` and pin a tag:
 collections:
   - name: git+https://github.com/mindrunner/ansible-linux.git
     type: git
-    version: v0.11.3
+    version: v0.12.0
 ```
 
 ```sh
 ansible-galaxy collection install -r requirements.yaml
 ```
 
-The collection needs ansible-core 2.19 or newer.
+The collection needs ansible-core 2.20 or newer.
 
 ## Use
 
