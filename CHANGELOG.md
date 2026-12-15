@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `ops_telegraf`: Telegraf 1.41.0 (was 1.40.4). Since 1.41 Telegraf fails to start when the paths given by `-config` and `-config-directory` hold no configuration file at all. The unit passes both, and `/etc/telegraf/telegraf.conf` is always there, so an empty `/etc/telegraf/telegraf.d` still starts. The role keeps `skip_processors_after_aggregators = false`, whose default turned to `true` in 1.41.
+
 ## 0.14.0 (2026-12-16)
 
 - `sys_docker`: on Ubuntu and Debian Docker now comes from Docker's apt repository (`docker-ce`, `docker-ce-cli`, `containerd.io`, `docker-buildx-plugin`, `docker-compose-plugin`). Before, the role installed the distribution's `docker.io`, which was 26.1.5 on Debian 13, a line upstream ended in February 2025, and 29.1.3 on Ubuntu, with about 25 Docker CVEs from 2026 still to be evaluated there. When one of the distribution's Docker packages listed in the new `sys_docker_remove_packages` is installed, the role downloads Docker's packages, stops `docker.socket` and `docker.service`, removes those packages and installs Docker's. That stops Docker once: images, containers and volumes stay, and containers with restart policy `always` start again with the new daemon. `sys_docker_repo_enabled` is on for Debian too, and `sys_docker_install_recommends` is `true` everywhere, because Debian's `docker.io` with its needrestart recommendation is gone. The role now also makes sure `docker.service` is enabled and running on Ubuntu and Debian. To keep the distribution's packages, set `sys_docker_packages`, `sys_docker_repo_enabled: false` and `sys_docker_remove_packages: []`.
