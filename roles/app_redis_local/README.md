@@ -2,6 +2,8 @@
 
 Runs Redis from the distribution's package as a cache for a service on the same host. The role replaces `redis.conf` with a small configuration: Redis listens on 127.0.0.1 only, has a memory limit with LRU eviction and writes nothing to disk. The data is gone after a restart.
 
+The role stays with the distribution's package and adds no repository of Redis or Valkey. Ubuntu and Debian ship security fixes for it, Ubuntu 24.04 for example in five updates of its 7.0.15 package between February 2025 and October 2026.
+
 The role sets no password. Keep Redis on the loopback interface.
 
 ## Requirements
