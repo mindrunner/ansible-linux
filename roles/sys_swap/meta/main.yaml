@@ -3,7 +3,7 @@ galaxy_info:
   author: lukas (mindrunner)
   description: Creates a swap file, turns it on and sets vm.swappiness
   license: Apache-2.0
-  min_ansible_version: "2.20"
+  min_ansible_version: "2.22"
   platforms:
     - name: Ubuntu
       versions:

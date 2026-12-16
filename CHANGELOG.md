@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.0 (2026-12-16)
+
+- The collection needs ansible-core 2.22 or newer, the current stable line. `meta/runtime.yml` and the `min_ansible_version` of every role say 2.22, and CI tests ansible-core 2.22 only.
+- The dependencies in `galaxy.yml` start at the oldest major that its maintainers test with ansible-core 2.22: `community.general` 12.0.0 and `community.docker` 5.0.0; `community.crypto` 3.0.0 and `ansible.posix` 2.0.0 stay.
+
 ## 0.14.1 (2026-12-16)
 
 - `ops_telegraf`: Telegraf 1.41.0 (was 1.40.4). Since 1.41 Telegraf fails to start when the paths given by `-config` and `-config-directory` hold no configuration file at all. The unit passes both, and `/etc/telegraf/telegraf.conf` is always there, so an empty `/etc/telegraf/telegraf.d` still starts. The role keeps `skip_processors_after_aggregators = false`, whose default turned to `true` in 1.41.
