@@ -1,7 +1,7 @@
 ---
-app_envoy_version: "1.40.1"
+app_envoy_version: "1.40.2"
 app_envoy_download_url: "https://github.com/envoyproxy/envoy/releases/download/v{{ app_envoy_version }}/envoy-{{ app_envoy_version }}-linux-x86_64"
-app_envoy_checksum: sha256:7104734ba4adaf505acff192cddf5427fb7b0c53827a2039171969fb2d694060
+app_envoy_checksum: sha256:1d64506e25c1844f146162ddb2ece7010fa4e784faddb40a079021491f1f03cc
 app_envoy_admin_port: 9901
 app_envoy_base_id: 0
 app_envoy_concurrency: 0

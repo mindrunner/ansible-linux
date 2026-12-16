@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `ops_alloy`: on Ubuntu and Debian, `ops_alloy_version` now defaults to `1.22.1-1`, the newest Alloy in Grafana's apt repository on 2026-12-15. Before, the default was empty and a host kept whatever version it got at its first install. A host with an older package is upgraded to 1.22.1-1 on the next run. Before that a real run updates the package lists, because lists older than the pinned release have no candidate for it. A check run leaves the lists alone and reports the install as a change when they don't have the pinned version yet. The role restarts Alloy after the upgrade, because the package does not restart it. A host with a newer package fails the run, because the role does not downgrade; set `ops_alloy_version` to its version or to `""`. `ops_alloy_upgrade_enabled` has no effect on Ubuntu and Debian unless `ops_alloy_version` is set to `""`. Arch Linux stays unpinned.
+- `app_envoy`: Envoy 1.40.2. The binary is a new build; the release notes list only the CA bundle of Envoy's Docker image.
+- `app_caddy`, `app_dl`: both take their Caddy release from the shared `host_caddy_version` and without it from one release of the collection, 2.11.9. A unit test keeps the two defaults equal. Setting `app_caddy_version` or `app_dl_caddy_version` still overrides it for one role.
+
 ## 0.12.0 (2026-12-16)
 
 - The collection needs ansible-core 2.20 or newer. ansible-core 2.19 went end of life on 2026-11-30. `meta/runtime.yml` and the `min_ansible_version` of every role say 2.20, and CI tests ansible-core 2.20 and 2.22.

@@ -67,7 +67,7 @@ argument_specs:
                 description: Port of the WebSocket endpoint on O(app_envoy_services[].backend_host). Required when enabled.
       app_envoy_version:
         type: str
-        default: "1.40.1"
+        default: "1.40.2"
         description: Release of Envoy that the default download URL points to.
       app_envoy_download_url:
         type: str
@@ -75,7 +75,7 @@ argument_specs:
         description: URL of the Envoy binary. The default is the x86_64 build of O(app_envoy_version).
       app_envoy_checksum:
         type: str
-        default: sha256:7104734ba4adaf505acff192cddf5427fb7b0c53827a2039171969fb2d694060
+        default: sha256:1d64506e25c1844f146162ddb2ece7010fa4e784faddb40a079021491f1f03cc
         description: Checksum of the binary as C(sha256:<hex>). It has to match O(app_envoy_download_url).
       app_envoy_admin_port:
         type: int

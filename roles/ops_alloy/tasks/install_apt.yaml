@@ -43,10 +43,62 @@
 - name: Update the package lists now
   ansible.builtin.meta: flush_handlers
 
+- name: Read the installed Alloy version
+  ansible.builtin.command:
+    cmd: dpkg-query --showformat=${Version} --show alloy
+  register: _ops_alloy_installed
+  changed_when: false
+  failed_when: _ops_alloy_installed.rc > 1
+  check_mode: false
+  when: ops_alloy_version | length > 0
+
+# Lists from before the pinned release have no candidate for it. A real run
+# updates them first, unless the handler above just did.
+- name: Update the package lists for a pinned version that is not installed
+  ansible.builtin.apt:
+    update_cache: true
+  changed_when: false
+  when:
+    - not ansible_check_mode
+    - ops_alloy_version | length > 0
+    - _ops_alloy_installed.stdout != ops_alloy_version
+    - _ops_alloy_repo is not changed
+
+# Check mode does not update the lists, so it only reads whether they have the
+# pinned version.
+- name: Read the Alloy versions in the package lists
+  ansible.builtin.command:
+    cmd: apt-cache madison alloy
+  register: _ops_alloy_listed
+  changed_when: false
+  check_mode: false
+  when:
+    - ansible_check_mode
+    - ops_alloy_version | length > 0
+    - _ops_alloy_installed.stdout != ops_alloy_version
+    - _ops_alloy_repo is not changed
+
+- name: Report the install of a pinned version the package lists do not have yet
+  ansible.builtin.debug:
+    msg: The package lists have no alloy={{ ops_alloy_version }} yet. A real run updates them and installs it.
+  changed_when: true
+  notify: Restart Alloy
+  when:
+    - _ops_alloy_listed is not skipped
+    - not _ops_alloy_pin_listed
+  vars:
+    _ops_alloy_pin_listed: "{{ ops_alloy_version in (_ops_alloy_listed.stdout_lines | map('split', '|') | map(attribute=1) | map('trim')) }}"
+
 # In check mode a repository that is new on the host is not added, so its
-# packages cannot be found.
+# packages cannot be found, and neither can a pinned version the lists do not
+# have yet. The package does not restart the service when a pin upgrades it.
 - name: Install Alloy
   ansible.builtin.apt:
     name: "alloy{{ '=' ~ ops_alloy_version if ops_alloy_version | length > 0 else '' }}"
     state: present
-  when: not (ansible_check_mode and _ops_alloy_repo is changed)
+  notify: Restart Alloy
+  when:
+    - not (ansible_check_mode and _ops_alloy_repo is changed)
+    - _ops_alloy_listed is skipped or _ops_alloy_pin_listed
+  vars:
+    _ops_alloy_pin_listed: "{{ ops_alloy_version in (_ops_alloy_listed.stdout_lines | default([]) | map('split', '|') | map(attribute=1) | map('trim')) }}"

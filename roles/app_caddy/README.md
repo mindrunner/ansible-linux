@@ -23,7 +23,7 @@ The credentials end up in `.env` in the project directory, which only the owner 
 - `app_caddy_acme_email`: the e-mail address of your ACME account. You have to set it.
 - `app_caddy_sites`: the sites. Each item has `hostnames`, a list, and `config`, the directives of the site block in Caddyfile syntax.
 - `app_caddy_tls_mode`: `http` by default, or `hetzner_dns`, `cloudflare_dns` or `route53` with the credentials of that provider.
-- `app_caddy_version`: the tag of the Caddy image. Each DNS plugin has a version variable too, such as `app_caddy_cloudflare_plugin_version`.
+- `app_caddy_version`: the tag of the Caddy image, by default the shared `host_caddy_version` and without that the release `app_dl` uses too. Each DNS plugin has a version variable too, such as `app_caddy_cloudflare_plugin_version`.
 - `app_caddy_dir`: the directory of the Compose project, `/opt/caddy` by default. The certificates are in `data` below it.
 - `app_caddy_user` and `app_caddy_group`: the owner of the project, root by default. A name that does not exist yet becomes a system account with no login shell.
 - `app_caddy_previous_dirs`: earlier project directories. The role stops the project there and moves the first one to `app_caddy_dir`, with its certificates, if that does not exist yet.

@@ -14,7 +14,7 @@ Grafana's package and the Arch Linux package `grafana-alloy` name things differe
 | Configuration | `/etc/alloy/config.alloy` | `/etc/grafana-alloy/config.alloy` |
 | Environment | `/etc/default/alloy` | `/etc/default/grafana-alloy` |
 
-On Arch Linux the role also creates the group `alloy` and adds `grafana-alloy` to it, so roles that write into the textfile directory as members of `alloy` work the same on every distribution. Arch Linux only has the newest Alloy, so `ops_alloy_version` stays empty there.
+On Arch Linux the role also creates the group `alloy` and adds `grafana-alloy` to it, so roles that write into the textfile directory as members of `alloy` work the same on every distribution. Arch Linux only has the newest Alloy, so `ops_alloy_version` is empty there by default and must stay empty.
 
 Container logs need Docker on the host, for example from `sys_docker`.
 
@@ -32,8 +32,8 @@ Nothing has to be set. Without a target Alloy collects metrics and sends them no
 - `ops_alloy_docker_logs_enabled`: ship container logs through the Docker API. For that the `alloy` user joins the `docker` group.
 - `ops_alloy_otel_enabled`: an OTLP receiver on 127.0.0.1. Its traces go to `ops_alloy_tempo_endpoint`.
 - `ops_alloy_custom_args`: flags of the Alloy process. By default they bind Alloy's HTTP server to 127.0.0.1.
-- `ops_alloy_version`: pins the version of the package.
-- `ops_alloy_upgrade_enabled`: every run upgrades the package to the newest version in the repository. Without it and without a pin, the role installs the package once and leaves its version alone.
+- `ops_alloy_version`: the version of the package. On Ubuntu and Debian it defaults to a tested release of Grafana's repository; set it to `""` to take whatever the repository has.
+- `ops_alloy_upgrade_enabled`: every run upgrades the package to the newest version in the repository. On Ubuntu and Debian that needs `ops_alloy_version: ""`, because the default pins a version there. Without it and without a pin, the role installs the package once and leaves its version alone.
 
 Your targets' passwords are in the configuration, which is why only root and the group `alloy` can read it (mode 0640).
 
