@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.14.1 (2026-12-16)
 
 - `ops_telegraf`: Telegraf 1.41.0 (was 1.40.4). Since 1.41 Telegraf fails to start when the paths given by `-config` and `-config-directory` hold no configuration file at all. The unit passes both, and `/etc/telegraf/telegraf.conf` is always there, so an empty `/etc/telegraf/telegraf.d` still starts. The role keeps `skip_processors_after_aggregators = false`, whose default turned to `true` in 1.41.
 
