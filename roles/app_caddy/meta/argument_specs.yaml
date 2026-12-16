@@ -15,8 +15,10 @@ argument_specs:
         description: V(absent) stops the container and removes the project directory, including the certificates in it.
       app_caddy_version:
         type: str
-        default: "2.11.9"
-        description: Tag of the official Caddy image.
+        default: "{{ host_caddy_version | default('2.11.9') }}"
+        description:
+          - Tag of the official Caddy image.
+          - Defaults to the shared C(host_caddy_version), and without that to the Caddy release of this collection, which C(app_dl) uses too.
       app_caddy_image:
         type: str
         default: "caddy:{{ app_caddy_version }}"

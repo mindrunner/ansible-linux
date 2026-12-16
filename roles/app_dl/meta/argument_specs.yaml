@@ -39,9 +39,10 @@ argument_specs:
           - A WebDAV PUT does not create missing directories, so an upload can only go into a directory that exists.
       app_dl_caddy_version:
         type: str
-        default: 2.11.9
+        default: "{{ host_caddy_version | default('2.11.9') }}"
         description:
           - Caddy version. The image is built from the official images C(caddy:<version>-builder) and C(caddy:<version>).
+          - Defaults to the shared C(host_caddy_version), and without that to the Caddy release of this collection, which C(app_caddy) uses too.
           - A change rebuilds the image and recreates the container.
       app_dl_webdav_version:
         type: str

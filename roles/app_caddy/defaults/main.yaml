@@ -1,6 +1,6 @@
 ---
 app_caddy_state: present
-app_caddy_version: "2.11.9"
+app_caddy_version: "{{ host_caddy_version | default('2.11.9') }}"
 app_caddy_image: "caddy:{{ app_caddy_version }}"
 app_caddy_dir: /opt/caddy
 app_caddy_user: root

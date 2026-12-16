@@ -9,17 +9,19 @@ argument_specs:
     options:
       ops_alloy_version:
         type: str
-        default: ""
+        default: "{{ '' if ansible_facts['os_family'] == 'Archlinux' else '1.22.1-1' }}"
         description:
-          - Version of the C(alloy) package as apt names it, such as V(1.22.0-1).
+          - Version of the C(alloy) package as apt names it, such as V(1.22.1-1).
+          - The default pins V(1.22.1-1) on Ubuntu and Debian and is empty on Arch Linux.
           - Empty installs the version the repository has and leaves an installed package alone.
+          - The role does not downgrade, so a pin below the installed version fails the run.
           - Arch Linux has no older versions, so the role fails there when this is set.
       ops_alloy_upgrade_enabled:
         type: bool
         default: false
         description:
           - If V(true), every run upgrades an installed Alloy package to the newest version in the repository.
-          - It has no effect while O(ops_alloy_version) pins a version.
+          - It has no effect while O(ops_alloy_version) pins a version, which it does by default on Ubuntu and Debian.
       ops_alloy_custom_args:
         type: str
         default: "--server.http.listen-addr=127.0.0.1:12345"

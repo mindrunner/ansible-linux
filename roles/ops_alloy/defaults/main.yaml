@@ -1,5 +1,6 @@
 ---
-ops_alloy_version: ""
+# Arch Linux only has the newest Alloy, so the pin applies to apt hosts.
+ops_alloy_version: "{{ '' if ansible_facts['os_family'] == 'Archlinux' else '1.22.1-1' }}"
 ops_alloy_upgrade_enabled: false
 ops_alloy_custom_args: "--server.http.listen-addr=127.0.0.1:12345"
 ops_alloy_gomemlimit: ""
