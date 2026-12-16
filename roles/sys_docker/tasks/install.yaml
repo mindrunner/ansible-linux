@@ -48,6 +48,72 @@
 - name: Update the package lists now
   ansible.builtin.meta: flush_handlers
 
+# Right before the install, so Docker is down only for the switch. Images,
+# containers and volumes in /var/lib/docker stay, and containers with
+# restart policy always come back when the new daemon starts.
+- name: Find the distribution's Docker packages on the host
+  ansible.builtin.apt:
+    name: "{{ sys_docker_remove_packages }}"
+    state: absent
+  check_mode: true
+  register: _sys_docker_to_remove
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - sys_docker_remove_packages | length > 0
+
+# A failed download after the removal would leave the host without Docker.
+# apt-get resolves the whole switch, including the removal of the conflicting
+# packages, and only fills its package cache. The apt module has no option
+# for a download alone.
+- name: Update the package lists before the switch
+  ansible.builtin.apt:
+    update_cache: true
+  changed_when: false
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - _sys_docker_to_remove is changed
+
+- name: Download Docker's packages before the switch
+  ansible.builtin.command:
+    argv: "{{ ['apt-get', 'install', '--download-only', '--yes']
+      + ([] if sys_docker_install_recommends else ['--no-install-recommends'])
+      + sys_docker_packages }}"
+  changed_when: false
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - _sys_docker_to_remove is changed
+    - not ansible_check_mode
+
+- name: Read the state of Docker's socket
+  ansible.builtin.systemd_service:
+    name: docker.socket
+  register: _sys_docker_socket
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - _sys_docker_to_remove is changed
+
+# Ubuntu's docker.socket otherwise stays active while its package goes. The
+# unit file docker-ce installs then finds a socket without file descriptors,
+# and dockerd fails with "no sockets found via socket activation".
+- name: Stop Docker before the switch
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+  loop:
+    - docker.socket
+    - docker.service
+  when:
+    - _sys_docker_to_remove is changed
+    - _sys_docker_socket.status.LoadState != 'not-found'
+
+- name: Remove the distribution's Docker packages
+  ansible.builtin.apt:
+    name: "{{ sys_docker_remove_packages }}"
+    state: absent
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - _sys_docker_to_remove is changed
+
 # In check mode a repository that is new on the host is not added, so its
 # packages cannot be found.
 - name: Install Docker with apt
@@ -55,6 +121,7 @@
     name: "{{ sys_docker_packages }}"
     state: present
     install_recommends: "{{ sys_docker_install_recommends }}"
+  register: _sys_docker_apt
   when:
     - ansible_facts['os_family'] == 'Debian'
     - not (ansible_check_mode and _sys_docker_repo is changed)
@@ -66,12 +133,12 @@
   register: _sys_docker_pacman
   when: ansible_facts['os_family'] == 'Archlinux'
 
-# Arch Linux packages do not enable their units. The Debian package does.
+# Arch Linux packages do not enable their units. Docker's apt packages do,
+# and this makes sure dockerd runs after a switch.
 - name: Enable and start Docker
   ansible.builtin.systemd_service:
     name: docker.service
     enabled: true
     state: started
-  when:
-    - ansible_facts['os_family'] == 'Archlinux'
-    - not (ansible_check_mode and _sys_docker_pacman is changed)
+  when: >-
+    not (ansible_check_mode and (_sys_docker_repo is changed or _sys_docker_apt is changed or _sys_docker_pacman is changed))

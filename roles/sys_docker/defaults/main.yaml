@@ -1,23 +1,49 @@
 ---
-# Debian's docker.io only recommends its CLI. Docker's compose plugin pulls
-# docker-buildx-plugin there, which conflicts with Debian's docker-buildx, so
-# Debian gets its own docker-compose package, which provides "docker compose".
+# On Ubuntu and Debian Docker Engine comes from Docker's apt repository: the
+# docker.io packages of both distributions lag behind upstream and leave known
+# CVEs open for months.
 sys_docker_distribution_packages:
   Ubuntu:
-    - docker.io
+    - docker-ce
+    - docker-ce-cli
+    - containerd.io
+    - docker-buildx-plugin
     - docker-compose-plugin
   Debian:
-    - docker.io
-    - docker-cli
-    - docker-compose
+    - docker-ce
+    - docker-ce-cli
+    - containerd.io
+    - docker-buildx-plugin
+    - docker-compose-plugin
   Archlinux:
     - docker
     - docker-compose
 sys_docker_packages: "{{ sys_docker_distribution_packages[ansible_facts['distribution']] }}"
-# Debian's docker.io recommends needrestart, which restarts services after
-# upgrades.
-sys_docker_install_recommends: "{{ ansible_facts['distribution'] != 'Debian' }}"
-# Only the Ubuntu package list takes a package from Docker's repository.
-sys_docker_repo_enabled: "{{ ansible_facts['distribution'] == 'Ubuntu' }}"
+# The distribution's Docker packages, which conflict with Docker's own. This is
+# the list of Docker's install guides, plus docker-cli, which earlier versions
+# of this role installed on Debian.
+sys_docker_distribution_remove_packages:
+  Ubuntu:
+    - docker.io
+    - docker-compose
+    - docker-compose-v2
+    - docker-doc
+    - docker-buildx
+    - podman-docker
+    - containerd
+    - runc
+  Debian:
+    - docker.io
+    - docker-cli
+    - docker-compose
+    - docker-doc
+    - docker-buildx
+    - podman-docker
+    - containerd
+    - runc
+  Archlinux: []
+sys_docker_remove_packages: "{{ sys_docker_distribution_remove_packages[ansible_facts['distribution']] }}"
+sys_docker_install_recommends: true
+sys_docker_repo_enabled: "{{ ansible_facts['os_family'] == 'Debian' }}"
 sys_docker_repo_architecture: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}"
 sys_docker_daemon_config: {}
