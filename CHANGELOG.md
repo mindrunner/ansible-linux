@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 (2026-12-16)
 
 - `ops_alloy`: on Ubuntu and Debian, `ops_alloy_version` now defaults to `1.22.1-1`, the newest Alloy in Grafana's apt repository on 2026-12-15. Before, the default was empty and a host kept whatever version it got at its first install. A host with an older package is upgraded to 1.22.1-1 on the next run. Before that a real run updates the package lists, because lists older than the pinned release have no candidate for it. A check run leaves the lists alone and reports the install as a change when they don't have the pinned version yet. The role restarts Alloy after the upgrade, because the package does not restart it. A host with a newer package fails the run, because the role does not downgrade; set `ops_alloy_version` to its version or to `""`. `ops_alloy_upgrade_enabled` has no effect on Ubuntu and Debian unless `ops_alloy_version` is set to `""`. Arch Linux stays unpinned.
 - `app_envoy`: Envoy 1.40.2. The binary is a new build; the release notes list only the CA bundle of Envoy's Docker image.
