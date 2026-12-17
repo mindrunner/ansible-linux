@@ -3,7 +3,11 @@
 import importlib.machinery
 import io
 import importlib.util
+import subprocess
+import tempfile
 import unittest
+
+import yaml
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -94,6 +98,51 @@ def state(**kw):
     return st
 
 
+class RoleTest(unittest.TestCase):
+    def test_cleanup_and_boot_command(self):
+        role = ROOT / "roles/sys_kernel"
+        tasks = yaml.safe_load((role / "tasks/main.yaml").read_text())
+        cleanup = next(t for t in tasks if "_sys_kernel_purge" in t.get("ansible.builtin.set_fact", {}))
+        boot = next(
+            t for block in tasks for t in block.get("block", []) if t.get("register") == "_sys_kernel_boot"
+        )
+        cmd = boot["ansible.builtin.command"]["cmd"]
+        defaults = yaml.safe_load((role / "defaults/main.yaml").read_text())
+        # Exercise the real task and render the command without calling GRUB.
+        checks = []
+        for running, enabled, distro, missing, expected in [
+            ("old", False, False, None, ["prior"]),
+            ("old", True, False, None, ["prior"]),
+            ("new", True, False, None, ["old"]),
+            ("new", True, True, None, ["old", "prior"]),
+            ("new", False, False, None, ["old", "prior"]),
+            ("new", True, False, "prior", ["prior"]),
+            ("prior", True, False, "prior", []),
+        ]:
+            custom = ["old", "prior", "new", "extra"]
+            entries = {name: path(name) for name in custom if name != missing}
+            variables = dict(_sys_kernel_distro_mode=distro, _sys_kernel_target="new",
+                             _sys_kernel_wanted=["extra"] if distro else ["new", "extra"],
+                             _sys_kernel_state=dict(custom=custom, running=running, entries=entries))
+            if enabled:
+                variables.update(sys_kernel_permanent_enabled=True, sys_kernel_keep_previous_enabled=True)
+            checks.append(dict(vars=variables, block=[
+                cleanup,
+                {"ansible.builtin.set_fact": {"rendered_cmd": cmd}},
+                {"ansible.builtin.assert": {"that": [
+                    f"_sys_kernel_purge == {expected!r}",
+                    f"rendered_cmd.endswith(' --permanent') == {enabled or distro}",
+                ]}},
+            ]))
+        play = dict(hosts="localhost", gather_facts=False, vars=defaults, tasks=checks)
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp, "policy.yaml")
+            file.write_text(yaml.safe_dump([play]))
+            run = subprocess.run(["ansible-playbook", "-i", "localhost,", str(file)],
+                                 text=True, capture_output=True)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+
 class PlanTest(unittest.TestCase):
     def test_first_trial_pins_running_kernel_first(self):
         msg, cmds = sk.plan_boot(state(), "6.18.64-custom1", permanent=False)
@@ -119,6 +168,19 @@ class PlanTest(unittest.TestCase):
         st = state(running="6.18.64-custom1", saved_entry=path("7.0.0-44-generic"))
         msg, cmds = sk.plan_boot(st, "6.18.64-custom1", permanent=False)
         self.assertEqual(cmds, [["grub-set-default", path("6.18.64-custom1")]])
+
+    def test_permanent_custom_switch_without_trial(self):
+        target = "6.18.64-custom1"
+        for pending in ("", path(target)):
+            _, cmds = sk.plan_boot(state(next_entry=pending), target, permanent=True)
+            self.assertEqual(cmds, [["grub-set-default", path(target)]])
+
+    def test_switch_removes_conflicting_next_entry_after_saving(self):
+        target = "6.18.64-custom1"
+        st = state(next_entry=path("7.3.5-custom1"))
+        _, cmds = sk.plan_boot(st, target, permanent=True)
+        self.assertEqual(cmds, [["grub-set-default", path(target)],
+                                ["grub-editenv", str(sk.GRUBENV), "unset", "next_entry"]])
 
     def test_permanent_switch_to_distro(self):
         st = state(running="6.18.64-custom1", saved_entry=path("6.18.64-custom1"))

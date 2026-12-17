@@ -50,12 +50,20 @@
       secure_boot={{ _sys_kernel_state.secure_boot }}).
     quiet: true
 
-# Purge first so /boot has room for new installs. The running kernel stays;
-# the first run after a reboot into another kernel removes it.
+# The helper lists installed custom kernels in ascending version order.
+# Protect a rescue image from purge without adding it to the install list.
 - name: Find custom kernels to purge
   ansible.builtin.set_fact:
     _sys_kernel_purge: >-
-      {{ _sys_kernel_state.custom | difference(_sys_kernel_wanted) | difference([_sys_kernel_state.running]) }}
+      {%- set other = _sys_kernel_state.custom | reject('in', _sys_kernel_wanted) | list -%}
+      {%- set keep = [_sys_kernel_state.running] -%}
+      {%- if sys_kernel_keep_previous_enabled | bool and not (_sys_kernel_distro_mode | bool) -%}
+      {%- set selectable = other | select('in', _sys_kernel_state.entries) | list -%}
+      {%- if _sys_kernel_state.running not in selectable -%}
+      {%- set keep = keep + selectable[-1:] -%}
+      {%- endif -%}
+      {%- endif -%}
+      {{ other | reject('in', keep) | list }}
     _sys_kernel_use_saved: >-
       {{ not (_sys_kernel_distro_mode | bool) or (_sys_kernel_wanted | length > 0)
          or (_sys_kernel_state.running in _sys_kernel_state.custom) }}
@@ -160,13 +168,10 @@
         fail_msg: "No GRUB entry for the requested boot kernel '{{ _sys_kernel_target }}'."
         quiet: true
 
-    # A custom kernel that is not running yet gets a one-time trial boot
-    # (grub-reboot); the run after a successful reboot into it makes it the
-    # saved default. A distribution kernel becomes the default directly.
     - name: Make the requested kernel the boot kernel
       ansible.builtin.command:
         cmd: >-
           /usr/local/sbin/sys-kernel --source-name {{ sys_kernel_source_name | quote }}
-          boot {{ _sys_kernel_target | quote }}{{ ' --permanent' if (_sys_kernel_distro_mode | bool) else '' }}
+          boot {{ _sys_kernel_target | quote }}{{ ' --permanent' if (_sys_kernel_distro_mode | bool) or (sys_kernel_permanent_enabled | bool) else '' }}
       register: _sys_kernel_boot
       changed_when: not _sys_kernel_boot.stdout.startswith('unchanged:')

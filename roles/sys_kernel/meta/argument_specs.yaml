@@ -1,7 +1,7 @@
 ---
 argument_specs:
   main:
-    short_description: Installs custom kernel packages and picks the GRUB boot kernel with a trial boot
+    short_description: Installs custom kernel packages and picks the GRUB boot kernel with an optional trial boot
     options:
       sys_kernel_default:
         type: str
@@ -9,7 +9,7 @@ argument_specs:
         description:
           - Kernel the host boots.
           - A custom release such as C(6.18.65-custom1), built by the role ops_kernel_build.
-          - A release that is not running yet gets a one-time trial boot. The first run after the host boots it makes it the saved default.
+          - By default a release that is not running yet gets a one-time trial boot. The first run after the host boots it makes it the saved default.
           - C(distro) boots the newest distribution kernel again and removes every custom kernel that is not in O(sys_kernel_releases).
       sys_kernel_releases:
         type: list
@@ -17,7 +17,17 @@ argument_specs:
         default: []
         description:
           - More custom releases to keep installed next to O(sys_kernel_default), so a switch only changes the GRUB default.
-          - Custom kernels in neither variable are purged, except the running one.
+          - The role removes other custom kernels except the running one and any release protected by O(sys_kernel_keep_previous_enabled).
+      sys_kernel_permanent_enabled:
+        type: bool
+        default: false
+        description: Save the custom kernel as the GRUB default immediately, without a trial boot.
+      sys_kernel_keep_previous_enabled:
+        type: bool
+        default: false
+        description:
+          - Keep one installed custom kernel for manual recovery in addition to the requested releases.
+          - Prefer the running kernel, otherwise keep the newest remaining custom kernel with a GRUB entry. Ignored in C(distro) mode.
       sys_kernel_install_headers:
         type: bool
         default: false

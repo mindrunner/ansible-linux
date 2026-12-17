@@ -251,14 +251,15 @@ def plan_boot(st, release, permanent):
         raise SystemExit(f"sys-kernel: no GRUB entry for {release} in {GRUB_CFG}")
     target = entries[release]
     saved, pending = st["saved_entry"], st["next_entry"]
-    if saved == target:
-        if pending and pending != target:
-            return f"default: {release} (cleared pending trial {pending})", [
-                ["grub-editenv", str(GRUBENV), "unset", "next_entry"]]
-        return f"unchanged: {release} is the default", []
-    if permanent or st["running"] == release:
-        return f"default: {release}", [["grub-set-default", target]]
     commands = []
+    if saved == target or permanent or st["running"] == release:
+        if saved != target:
+            commands.append(["grub-set-default", target])
+        if pending and pending != target:
+            commands.append(["grub-editenv", str(GRUBENV), "unset", "next_entry"])
+        if not commands:
+            return f"unchanged: {release} is the default", []
+        return f"default: {release}", commands
     if saved not in entries.values():
         # Without a valid saved entry GRUB falls back to the first menu
         # entry, the newest kernel by version. Pin the running kernel (or the
