@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0 (2026-12-17)
+
+- `sys_kernel` can save a custom GRUB default before reboot and retain a previous kernel for manual recovery. Both options default to off. Saving a default now clears a conflicting one-time boot entry.
+
 ## 0.15.0 (2026-12-16)
 
 - The collection needs ansible-core 2.22 or newer, the current stable line. `meta/runtime.yml` and the `min_ansible_version` of every role say 2.22, and CI tests ansible-core 2.22 only.

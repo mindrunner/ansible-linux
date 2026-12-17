@@ -1,5 +1,7 @@
 ---
 sys_kernel_releases: []
+sys_kernel_permanent_enabled: false
+sys_kernel_keep_previous_enabled: false
 sys_kernel_install_headers: false
 sys_kernel_distro_cleanup_enabled: false
 sys_kernel_download_url: ""
