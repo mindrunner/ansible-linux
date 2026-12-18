@@ -6,7 +6,11 @@ Prepares a build host to build kernel.org kernels as Debian packages and to publ
 
 ## Requirements
 
-Runs on x86_64 hosts with Ubuntu 24.04 or 26.04 or Debian 13. The build user has to exist. One build needs tens of GB in `ops_kernel_build_root`. The build is generic x86-64, so one artifact runs on any x86_64 host.
+Runs on x86_64 hosts with Ubuntu 24.04 or 26.04, Debian 13 or Arch Linux. The build user has to exist. One build needs tens of GB in `ops_kernel_build_root`. The build is generic x86-64, so one artifact runs on any x86_64 host.
+
+On Arch Linux, enable unprivileged user namespaces. To supply the `debhelper` commands that `bindeb-pkg` calls, the role uses `debootstrap` to install a Debian 13 toolchain under `/var/lib/ops-kernel-build-trixie-<hash>`. It checks Debian's archive signatures and drops setuid and setgid bits before making the tree available. Changing `ops_kernel_build_packages` selects a new tree. To refresh packages, move the old tree aside when no build is running and rerun the role.
+
+The build user runs `make` inside `bubblewrap` without network access. The toolchain is read-only. Only the current build directory is writable on the host. The host handles downloads, signature checks and archive storage.
 
 The base config `files/config-base-x86_64` is the `.config` of Ubuntu 26.04's generic kernel 7.0.0-44. The script blanks its trusted and revocation key files, which point at Ubuntu's keys, and turns off Rust, `LOCALVERSION_AUTO` and forced module signatures. `make olddefconfig` gives every symbol the base config does not know its upstream default.
 

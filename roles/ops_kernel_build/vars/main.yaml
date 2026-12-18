@@ -1,0 +1,3 @@
+---
+# Changing the package list must never reuse an incompatible toolchain.
+_ops_kernel_build_toolchain: "/var/lib/ops-kernel-build-trixie-{{ ops_kernel_build_packages | join(',') | hash('sha256') }}"

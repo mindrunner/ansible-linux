@@ -81,6 +81,7 @@ argument_specs:
           - dpkg-dev
           - dwarves
           - flex
+          - gawk
           - gnupg
           - gpgv
           - kmod

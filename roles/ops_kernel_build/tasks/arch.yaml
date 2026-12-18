@@ -1,0 +1,24 @@
+---
+# Linux bindeb-pkg invokes debhelper, which Arch does not package.
+- name: Install host tools for the Debian build environment
+  community.general.pacman:
+    name:
+      - bubblewrap
+      - curl
+      - debian-archive-keyring
+      - debootstrap
+      - dpkg
+      - gnupg
+      - inetutils
+      - tar
+      - xz
+    state: present
+
+- name: Bootstrap the kernel toolchain from signed Debian packages
+  ansible.builtin.script:
+    cmd: bootstrap-toolchain {{ _ops_kernel_build_toolchain | quote }} {{ ops_kernel_build_packages | join(',') | quote }}
+    creates: "{{ _ops_kernel_build_toolchain }}"
+  register: _ops_kernel_build_bootstrap
+  retries: 2
+  delay: 10
+  until: _ops_kernel_build_bootstrap is succeeded

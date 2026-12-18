@@ -1,0 +1,17 @@
+#!/bin/bash
+# Keep an interrupted bootstrap out of the build path and off the next retry.
+set -euo pipefail
+
+dest=$1
+packages=$2
+stage=$(mktemp -d "${dest}.XXXXXXXX")
+trap 'rm -rf --one-file-system -- "$stage"' EXIT
+
+debootstrap --arch=amd64 --variant=minbase --force-check-sig \
+  --include="$packages" trixie "$stage/root" https://deb.debian.org/debian
+
+# No process needs elevated privileges in this tree, even when a host user
+# runs a program directly from it outside bubblewrap.
+find "$stage/root" -type f -perm /6000 -exec chmod a-s {} +
+chmod 0755 "$stage/root"
+mv -T "$stage/root" "$dest"
