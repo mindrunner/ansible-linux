@@ -1,4 +1,10 @@
 ---
+- name: Identify the build host if the play skipped fact gathering
+  ansible.builtin.setup:
+    gather_subset: ["!all", "!min", os_family]
+    filter: ansible_os_family
+  when: ansible_facts['os_family'] is not defined
+
 # A new machine can have an empty list directory with a fresh time stamp. The
 # apt module then takes the lists for current and finds no package.
 - name: Look for package lists
@@ -6,6 +12,7 @@
     paths: /var/lib/apt/lists
     patterns: "*_Packages*"
   register: _ops_kernel_build_lists
+  when: ansible_facts['os_family'] == 'Debian'
 
 - name: Install the kernel build dependencies
   ansible.builtin.apt:
@@ -13,6 +20,11 @@
     state: present
     update_cache: true
     cache_valid_time: "{{ 3600 if _ops_kernel_build_lists.matched > 0 else 0 }}"
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Prepare the Debian toolchain on Arch Linux
+  ansible.builtin.import_tasks: arch.yaml
+  when: ansible_facts['os_family'] == 'Archlinux'
 
 - name: Create the build scripts directory
   ansible.builtin.file:

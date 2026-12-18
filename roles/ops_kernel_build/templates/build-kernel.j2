@@ -95,8 +95,8 @@ cd "$WORK"
 TARBALL="linux-${VERSION}.tar.xz"
 SIGNATURE="linux-${VERSION}.tar.sign"
 echo "Downloading ${SOURCE_URL}/v${MAJOR}.x/${TARBALL}"
-curl --fail --silent --show-error --location -o "$TARBALL" "${SOURCE_URL}/v${MAJOR}.x/${TARBALL}"
-curl --fail --silent --show-error --location -o "$SIGNATURE" "${SOURCE_URL}/v${MAJOR}.x/${SIGNATURE}"
+curl --retry 3 --fail --silent --show-error --location -o "$TARBALL" "${SOURCE_URL}/v${MAJOR}.x/${TARBALL}"
+curl --retry 3 --fail --silent --show-error --location -o "$SIGNATURE" "${SOURCE_URL}/v${MAJOR}.x/${SIGNATURE}"
 
 GNUPGHOME_TMP="${WORK}/gnupg"
 mkdir -m 0700 "$GNUPGHOME_TMP"
@@ -126,7 +126,22 @@ scripts/config --file .config \
   --disable LOCALVERSION_AUTO \
   --disable RUST \
   --disable MODULE_SIG_FORCE
-make olddefconfig
+{% endraw %}
+build_env=()
+{% if ansible_facts['os_family'] == 'Archlinux' %}
+# Only the extracted sources and package output need write access. Map the
+# caller to Debian's nobody so whoami works without sharing host accounts.
+build_env=(
+  bwrap --unshare-all --unshare-user --disable-userns --die-with-parent --new-session
+  --uid 65534 --gid 65534 --clearenv
+  --setenv HOME /tmp --setenv PATH /usr/bin:/bin --setenv LC_ALL C.UTF-8
+  --ro-bind {{ _ops_kernel_build_toolchain | quote }} /
+  --dev /dev --proc /proc --tmpfs /tmp
+  --bind "$WORK" /mnt --chdir "/mnt/linux-${VERSION}"
+)
+{% endif %}
+{% raw %}
+"${build_env[@]}" make olddefconfig
 
 check_config() {
   local want="$1"
@@ -147,7 +162,7 @@ check_config 'CONFIG_BLK_DEV_INITRD=y'
 check_config 'CONFIG_EFI_STUB=y'
 check_config 'CONFIG_MODULES=y'
 
-got_release=$(make -s kernelrelease LOCALVERSION="$LOCALVERSION")
+got_release=$("${build_env[@]}" make -s kernelrelease LOCALVERSION="$LOCALVERSION")
 if [[ "$got_release" != "$RELEASE" ]]; then
   echo "Error: kernel release is '${got_release}', expected '${RELEASE}'" >&2
   exit 1
@@ -157,6 +172,7 @@ fi
 # nokerneldbg profile skips the multi-GB debug-symbol package. Low CPU and IO
 # priority, so a build can run on a host that serves traffic.
 echo "Building ${RELEASE} with ${JOBS} jobs"
+"${build_env[@]}" env \
 KDEB_PKGVERSION="${VERSION}-${PKG_REVISION}" \
 KDEB_SOURCENAME="$SOURCE_NAME" \
 KDEB_CHANGELOG_DIST="custom" \
@@ -184,7 +200,7 @@ upstream_version: ${VERSION}
 source: ${SOURCE_URL}/v${MAJOR}.x/${TARBALL}
 source_signer: ${signer}
 base_config_sha256: $(sha256sum "$BASE_CONFIG" | awk '{print $1}')
-compiler: $(gcc --version | head -1)
+compiler: $("${build_env[@]}" gcc --version | head -1)
 build_host: $(hostname)
 build_date: $(date -u +%Y-%m-%dT%H:%M:%SZ)
 EOF
