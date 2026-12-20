@@ -1,4 +1,34 @@
 ---
+- name: Check the login account before changing users or sudoers
+  ansible.builtin.assert:
+    that:
+      - sys_users_become_user is match('^[a-z_][a-z0-9_-]*\\Z')
+      - sys_users_become_user != 'root'
+      - sys_users_become_user == ansible_user
+      - sys_users_accounts | selectattr('username', 'equalto', sys_users_become_user) | list | length == 1
+      - >-
+        sys_users_become_user in (sys_users_accounts | selectattr('admin', 'defined')
+        | selectattr('admin', 'sameas', true) | map(attribute='username'))
+      - sys_users_become_user not in sys_users_absent
+      - not sys_users_admin_nopasswd_enabled | bool
+    quiet: true
+  when: sys_users_become_user | length > 0
+
+- name: Require a single-line become password for the login account
+  ansible.builtin.assert:
+    that:
+      - sys_users_become_password is string
+      - sys_users_become_password | trim | length > 0
+      - sys_users_become_password.splitlines() == [sys_users_become_password]
+      - sys_users_become_password == ansible_become_password
+    quiet: true
+  no_log: true
+  when: sys_users_become_user | length > 0
+
+- name: Retire a former admin group's blanket grant
+  ansible.builtin.include_tasks: retire_group.yaml
+  when: sys_users_retire_empty_admin_group | length > 0
+
 - name: Set the root password
   ansible.builtin.user:
     name: root
@@ -16,6 +46,17 @@
   loop_control:
     label: "{{ item.username }}"
   register: _sys_users_created
+
+# Derive the hash on the controller. A stable per-host salt and explicit
+# rounds keep repeat runs from resetting the account password.
+- name: Set the login password before removing any bootstrap grants
+  ansible.builtin.user:
+    name: "{{ sys_users_become_user }}"
+    password: >-
+      {{ sys_users_become_password | ansible.builtin.password_hash(
+        'sha512', (inventory_hostname | hash('sha256'))[:16], rounds=210000) }}
+  no_log: true
+  when: sys_users_become_user | length > 0
 
 # In check mode a new account is not created, and authorized_key fails for a
 # user it cannot find.
@@ -59,7 +100,11 @@
     group: root
     mode: "0440"
     validate: visudo -cf %s
-  when: ansible_facts['os_family'] == 'Archlinux'
+  when: ansible_facts['os_family'] == 'Archlinux' or sys_users_become_user | length > 0
+
+- name: Retire passwordless sudo from the installer
+  ansible.builtin.include_tasks: bootstrap.yaml
+  when: sys_users_become_user | length > 0
 
 - name: Let the admin group use sudo without a password
   ansible.builtin.copy:

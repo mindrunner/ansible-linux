@@ -1,0 +1,63 @@
+---
+- name: Require a former group distinct from the current admin group
+  ansible.builtin.assert:
+    that:
+      - sys_users_become_user | length > 0
+      - sys_users_retire_empty_admin_group is match('^[a-z_][a-z0-9_-]*\\Z')
+      - sys_users_retire_empty_admin_group != sys_users_admin_group
+
+- name: Check for a blanket grant before looking up group members
+  ansible.builtin.find:
+    paths: /etc
+    patterns: sudoers
+    contains: &retire_grant >-
+      (?x) ^[ \t]* %{{ sys_users_retire_empty_admin_group | regex_escape }} [ \t]+ ALL [ \t]* = [ \t]*
+      (?: \( [ \t]* (?:ALL|root) [ \t]* (?: : [ \t]* (?:ALL|root) [ \t]* )? \) [ \t]* )?
+      NOPASSWD: [ \t]* ALL [ \t]* (?: \# .* )? $
+  register: _sys_users_retired_grant
+
+- name: Remove the obsolete grant only if nobody uses the group
+  when: _sys_users_retired_grant.matched > 0
+  vars:
+    _sys_users_groups: "{{ ansible_facts['getent_group'] }}"
+    _sys_users_logins: "{{ ansible_facts['getent_passwd'] }}"
+    _sys_users_old_group: "{{ _sys_users_groups.get(sys_users_retire_empty_admin_group) }}"
+  block:
+    - name: Look up the former group by name
+      ansible.builtin.getent:
+        database: group
+        key: "{{ sys_users_retire_empty_admin_group }}"
+        fail_key: false
+      register: _sys_users_lookup
+
+    - name: Read all groups to check for aliases and supplementary members
+      ansible.builtin.getent:
+        database: group
+
+    - name: Read all accounts to check primary groups
+      ansible.builtin.getent:
+        database: passwd
+
+    # getent omits the name field. The group GID is at index 1 and the
+    # passwd GID at index 2. Duplicate names return nested records.
+    - name: Require consistent lookups and no primary or supplementary members
+      ansible.builtin.assert:
+        that:
+          - sys_users_admin_group in _sys_users_groups
+          - sys_users_become_user in _sys_users_logins
+          - _sys_users_old_group == _sys_users_lookup.ansible_facts.getent_group[sys_users_retire_empty_admin_group]
+          - _sys_users_groups.values() | map(attribute=1) | reject('string') | list | length == 0
+          - _sys_users_logins.values() | map(attribute=2) | reject('string') | list | length == 0
+          - _sys_users_old_group is none or _sys_users_old_group[2] == ''
+          - >-
+            _sys_users_old_group is none or
+            _sys_users_groups.values() | map(attribute=1) | select('equalto', _sys_users_old_group[1]) | list | length == 1
+          - _sys_users_old_group is none or _sys_users_old_group[1] not in _sys_users_logins.values() | map(attribute=2)
+        fail_msg: Cannot confirm that the former admin group is empty or absent.
+
+    - name: Remove the blanket grant for the unused group
+      ansible.builtin.lineinfile:
+        path: /etc/sudoers
+        regexp: *retire_grant
+        state: absent
+        validate: visudo -cf %s
