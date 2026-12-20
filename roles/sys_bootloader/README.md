@@ -5,7 +5,7 @@ Sets the kernel command line. On a host with GRUB the role writes your parameter
 The two paths differ:
 
 - GRUB: your list replaces the whole command line. `GRUB_CMDLINE_LINUX` gets the list and `GRUB_CMDLINE_LINUX_DEFAULT` is emptied.
-- systemd-boot: your parameters are added. A parameter that is already in the entry stays, also after you take it off the list. Only the selected entry is changed.
+- On systemd-boot the role adds your parameters to the selected boot entry. If you set `loglevel=`, it replaces the old level and drops `ignore_loglevel` unless you also specify that flag. Other parameters stay in place.
 
 A host that has `/boot/grub` counts as a GRUB host, also when systemd-boot is installed too.
 

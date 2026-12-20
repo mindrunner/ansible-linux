@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `sys_bootloader` now replaces the console log level in the selected systemd-boot entry when you supply `loglevel=`. An old `ignore_loglevel` flag no longer overrides it.
+
 ## 0.17.0 (2026-12-27)
 
 - When you set `sys_users_become_user`, `sys_users` sets the login password before it removes blanket installer grants. The new `sys_users_become_password` defaults to `ansible_become_password`. Install passlib on the controller to use this mode.
