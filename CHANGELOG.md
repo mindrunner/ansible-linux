@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `sys_bootloader` now replaces the console log level in the selected systemd-boot entry when you supply `loglevel=`. An old `ignore_loglevel` flag no longer overrides it.
+
 ## 0.16.0 (2026-12-17)
 
 - `sys_kernel` can save a custom GRUB default before reboot and retain a previous kernel for manual recovery. Both options default to off. Saving a default now clears a conflicting one-time boot entry.

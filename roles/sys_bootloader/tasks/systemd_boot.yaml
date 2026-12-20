@@ -22,12 +22,31 @@
     src: "{{ _sys_bootloader_entry_paths[0] }}"
   register: _sys_bootloader_entry
 
-- name: Add the kernel parameters to the selected boot entry
+- name: Set the kernel parameters in the selected boot entry
   ansible.builtin.lineinfile:
     path: "{{ _sys_bootloader_entry_paths[0] }}"
-    regexp: "^options "
-    line: "options {{ (_sys_bootloader_current + sys_bootloader_parameters) | unique | join(' ') }}"
+    regexp: '(?i)^[ \t]*options[ \t]+'
+    line: "options {{ (_sys_bootloader_kept + _sys_bootloader_added) | join(' ') }}"
   vars:
+    # Preserve case, repeated arguments and whitespace inside quoted values.
     _sys_bootloader_current: >-
-      {{ _sys_bootloader_entry.content | b64decode | regex_findall('^options (.*)$', multiline=True) | join(' ') | split }}
+      {{ _sys_bootloader_entry.content | b64decode | regex_findall('(?im)^[ \t]*options[ \t]+(.*)$')
+         | join(' ') | regex_findall('(?:[^\s"]|"[^"]*")+') }}
+    _sys_bootloader_stale: >-
+      {{ _sys_bootloader_current | select('match', '^(loglevel|ignore[-_]loglevel)(=|$)')
+         | reject('in', sys_bootloader_parameters) | list
+         if sys_bootloader_parameters | select('match', '^loglevel=') | list else [] }}
+    _sys_bootloader_kept: "{{ _sys_bootloader_current | reject('in', _sys_bootloader_stale) | list }}"
+    _sys_bootloader_added: >-
+      {{ sys_bootloader_parameters | reject('in', _sys_bootloader_kept) | unique(case_sensitive=true) | list }}
+  notify: Update systemd-boot
+
+# systemd-boot combines all options lines. lineinfile wrote the combined
+# parameters to the last one, so an earlier line could still force logging.
+- name: Remove earlier options lines after combining their parameters
+  ansible.builtin.replace:
+    path: "{{ _sys_bootloader_entry_paths[0] }}"
+    regexp: '(?i)^[ \t]*options[ \t]+.*\n(?=[\s\S]*^[ \t]*options[ \t]+)'
+    replace: ""
+  when: _sys_bootloader_entry.content | b64decode | regex_findall('(?im)^[ \t]*options[ \t]+') | length > 1
   notify: Update systemd-boot
