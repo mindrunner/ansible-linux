@@ -22,6 +22,16 @@ An account you take off `sys_users_accounts` is not removed from the host. Name 
 
 `ansible-doc -t role mindrunner.linux.sys_users` lists the variables.
 
+## Password-based sudo
+
+Set `sys_users_become_user` to the SSH login name when Ansible uses that account for password-based sudo. List it once in `sys_users_accounts` with `admin: true`, leave `sys_users_admin_nopasswd_enabled` off and install passlib on the controller. Give each host its own random `ansible_become_password`. This supplies `sys_users_become_password`. An empty `sys_users_become_user` leaves the login password and installer rules alone.
+
+Test console recovery before the first run. Leave the original login open. After it sets the password, the role removes rules that let the login run any command without a password in `90-cloud-init-users` and `90-netboot-admin`. It does the same for `sys_users_admin_group` in `/etc/sudoers`. Rules for specific commands stay in place.
+
+On hosts with local accounts, set `sys_users_retire_empty_admin_group: wheel` to drop a stale rule for `wheel` in `/etc/sudoers`. Choose a group other than `sys_users_admin_group`. If the rule exists, the role checks for both primary and supplementary members before changing any accounts. It stops on a lookup error or if anyone belongs to the group. If the group is absent or empty, only its blanket NOPASSWD rule goes away. The role never deletes the group.
+
+Check other sudoers drop-ins for local overrides. From a fresh login, test that passwordless sudo fails and Ansible can still become root.
+
 ## Example
 
 ```yaml

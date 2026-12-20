@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- When you set `sys_users_become_user`, `sys_users` sets the login password before it removes blanket installer grants. The new `sys_users_become_password` defaults to `ansible_become_password`. Install passlib on the controller to use this mode.
+- `sys_users_retire_empty_admin_group` lets you retire a passwordless sudo rule for an unused group.
+
 ## 0.16.0 (2026-12-17)
 
 - `sys_kernel` can save a custom GRUB default before reboot and retain a previous kernel for manual recovery. Both options default to off. Saving a default now clears a conflicting one-time boot entry.
