@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.17.0 (2026-12-27)
 
 - When you set `sys_users_become_user`, `sys_users` sets the login password before it removes blanket installer grants. The new `sys_users_become_password` defaults to `ansible_become_password`. Install passlib on the controller to use this mode.
 - `sys_users_retire_empty_admin_group` lets you retire a passwordless sudo rule for an unused group.
