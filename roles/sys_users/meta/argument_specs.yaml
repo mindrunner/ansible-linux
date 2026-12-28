@@ -55,6 +55,26 @@ argument_specs:
         description:
           - If V(true), the group in O(sys_users_admin_group) may run every command with sudo without a password.
           - If V(false), the role removes the file in O(sys_users_sudoers_file).
+      sys_users_become_user:
+        type: str
+        default: ""
+        description:
+          - Local admin account Ansible uses to log in. Set this to require a password and retire installer grants.
+          - The account must have C(admin=true) in O(sys_users_accounts). Leave empty on hosts with a separate login policy.
+      sys_users_retire_empty_admin_group:
+        type: str
+        default: ""
+        description:
+          - Former admin group whose blanket passwordless rule to remove from C(/etc/sudoers).
+          - Requires O(sys_users_become_user) and a group other than O(sys_users_admin_group).
+          - Use only for local accounts. The group must be empty or absent.
+      sys_users_become_password:
+        type: str
+        no_log: true
+        default: "{{ ansible_become_password | default('') }}"
+        description:
+          - Password for O(sys_users_become_user). Must match C(ansible_become_password).
+          - Use a different randomly generated value on each host. Requires C(passlib) on the controller.
       sys_users_sudoers_file:
         type: path
         default: /etc/sudoers.d/90-admin-nopasswd

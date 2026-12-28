@@ -1,0 +1,21 @@
+---
+# A newly added wheel or sudo membership only applies to a new login.
+- name: Refresh the login groups before taking away installer access
+  ansible.builtin.meta: reset_connection
+
+- name: Remove blanket passwordless grants for the login and its admin group
+  ansible.builtin.lineinfile:
+    path: "{{ item.path }}"
+    regexp: >-
+      (?x) ^[ \t]* {{ item.subject | regex_escape }} [ \t]+ ALL [ \t]* = [ \t]*
+      (?: \( [ \t]* (?:ALL|root) [ \t]* (?: : [ \t]* (?:ALL|root) [ \t]* )? \) [ \t]* )?
+      NOPASSWD: [ \t]* ALL [ \t]* (?: \# .* )? $
+    state: absent
+    validate: visudo -cf %s
+  loop:
+    - path: /etc/sudoers.d/90-cloud-init-users
+      subject: "{{ sys_users_become_user }}"
+    - path: /etc/sudoers.d/90-netboot-admin
+      subject: "{{ sys_users_become_user }}"
+    - path: /etc/sudoers
+      subject: "%{{ sys_users_admin_group }}"
