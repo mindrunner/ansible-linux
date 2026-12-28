@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.17.1 (2026-12-28)
 
 - `sys_bootloader` now replaces the console log level in the selected systemd-boot entry when you supply `loglevel=`. An old `ignore_loglevel` flag no longer overrides it.
 
