@@ -11,4 +11,5 @@ argument_specs:
           - Kernel parameters, one per item, such as V(hugepagesz=1G).
           - On a GRUB host the list replaces the whole kernel command line. An empty list empties it.
           - On a systemd-boot host the parameters are added to the selected boot entry.
-          - There a parameter that is already in the entry stays, also when it is not in the list.
+          - V(loglevel=) replaces the old level and drops V(ignore_loglevel) unless you also list that flag.
+          - Other parameters stay in the entry.
