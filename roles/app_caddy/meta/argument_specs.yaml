@@ -23,8 +23,14 @@ argument_specs:
         type: str
         default: "caddy:{{ app_caddy_version }}"
         description:
-          - Image with its tag. Set it if you pull Caddy from another registry.
-          - A DNS challenge mode builds with the image of the same name and the tag suffix C(-builder), so that one has to exist too.
+          - Image with its tag. Set it if you pull Caddy from another registry or pin it to a digest.
+          - Accepts C(name:tag@sha256:digest). A digest wins over the tag, so change both together.
+      app_caddy_builder_image:
+        type: str
+        default: "{{ app_caddy_image | regex_replace('@.*$', '') }}-builder"
+        description:
+          - Image that compiles Caddy in a DNS challenge mode. Defaults to O(app_caddy_image) without its digest and with the tag suffix C(-builder).
+          - It has a digest of its own, so set it too if you pin O(app_caddy_image) to one.
       app_caddy_dir:
         type: path
         default: /opt/caddy
