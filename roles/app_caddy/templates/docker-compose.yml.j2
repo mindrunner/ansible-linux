@@ -15,7 +15,7 @@ services:
 {% endif %}
     build: .
     # The tag names everything the Dockerfile is made of. A new Caddy or plugin
-    # version or another digest gives a new tag, so Compose builds only then and moves the
+    # version gives a new tag, so Compose builds only then and moves the
     # container to the new image in the same run. No tag ever moves to another
     # build, which would leave a running container on an untagged image.
     image: caddy-{{ app_caddy_tls_mode }}:{{ build | regex_replace('[^A-Za-z0-9_.-]', '-') }}
