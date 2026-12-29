@@ -51,6 +51,10 @@ class CaddyImages(unittest.TestCase):
         tag = built_tag(host_caddy_version="2.11.9", app_caddy_hetzner_plugin_version="v2.0.0")
         self.assertEqual(tag, "caddy-hetzner_dns:caddy-2.11.9-v2.0.0")
 
+    def test_a_long_registry_path_still_gives_a_valid_tag(self):
+        image = "registry.example.com/" + "a" * 90 + "/" + IMAGE
+        self.assertRegex(built_tag(app_caddy_image=image), r"^caddy-hetzner_dns:[A-Za-z0-9_.-]{115}-[0-9a-f]{12}$")
+
     def test_every_digest_changes_the_built_tag(self):
         tags = {
             built_tag(),

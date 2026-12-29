@@ -11,7 +11,8 @@ services:
 }[app_caddy_tls_mode] %}
 {% set build = app_caddy_image | regex_replace('@.*$', '') ~ '-' ~ plugin_version %}
 {% if '@' in app_caddy_image or app_caddy_builder_image != app_caddy_image ~ '-builder' %}
-{% set build = build ~ '-' ~ ((app_caddy_image ~ ' ' ~ app_caddy_builder_image) | hash('sha256'))[:12] %}
+{# A tag has at most 128 characters. #}
+{% set build = build[:115] ~ '-' ~ ((app_caddy_image ~ ' ' ~ app_caddy_builder_image) | hash('sha256'))[:12] %}
 {% endif %}
     build: .
     # The tag names everything the Dockerfile is made of. A new Caddy or plugin
