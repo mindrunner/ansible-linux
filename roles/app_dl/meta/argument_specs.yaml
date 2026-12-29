@@ -41,9 +41,21 @@ argument_specs:
         type: str
         default: "{{ host_caddy_version | default('2.11.9') }}"
         description:
-          - Caddy version. The image is built from the official images C(caddy:<version>-builder) and C(caddy:<version>).
+          - Caddy version, the tag of the official Caddy image.
           - Defaults to the shared C(host_caddy_version), and without that to the Caddy release of this collection, which C(app_caddy) uses too.
           - A change rebuilds the image and recreates the container.
+      app_dl_caddy_image:
+        type: str
+        default: "caddy:{{ app_dl_caddy_version }}"
+        description:
+          - Caddy image with its tag that the image of this project is built on. Set it if you pull Caddy from another registry or pin it to a digest.
+          - Accepts C(name:tag@sha256:digest). A digest wins over the tag, so change both together.
+      app_dl_caddy_builder_image:
+        type: str
+        default: "{{ app_dl_caddy_image | regex_replace('@.*$', '') }}-builder"
+        description:
+          - Image that compiles Caddy with the WebDAV module. Defaults to O(app_dl_caddy_image) without its digest and with the tag suffix C(-builder).
+          - It has a digest of its own, so set it too if you pin O(app_dl_caddy_image) to one.
       app_dl_webdav_version:
         type: str
         default: v0.0.0-20260127042217-fa2f366b0d75

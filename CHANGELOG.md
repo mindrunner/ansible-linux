@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `app_caddy`, `app_dl`: you can pin the Caddy images to a digest. The new `app_caddy_builder_image`, `app_dl_caddy_image` and `app_dl_caddy_builder_image` take `name:tag@sha256:digest`, and `app_caddy_image` does so in the DNS challenge modes too, where a digest broke the build before. Without them nothing changes: the images and the tag of the built image stay the same, and no container is recreated.
+
 ## 0.17.1 (2026-12-28)
 
 - `sys_bootloader` now replaces the console log level in the selected systemd-boot entry when you supply `loglevel=`. An old `ignore_loglevel` flag no longer overrides it.

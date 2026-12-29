@@ -1,5 +1,5 @@
 # Managed by Ansible, do not edit.
-FROM {{ app_caddy_image }}-builder AS builder
+FROM {{ app_caddy_builder_image }} AS builder
 
 RUN xcaddy build \
 {% if app_caddy_tls_mode == 'hetzner_dns' %}
